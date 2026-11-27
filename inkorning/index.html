@@ -199,12 +199,32 @@ const rowsOf = (keyName, list) => list.map(v => ({ [keyName]: v }));
    ctx: f = own fields, t = own tables, v(key) = numeric own field or its ref fallback,
         g(sec,key) = raw value from other section
    ===================================================================== */
+
+/* Weight consistency study: 10 shots per setting, choose the setting with the lowest weight spread */
+const NSET = 5;
+function cs(unit, what) {
+  const stats = c => Array.from({length:NSET}, (_, j) => { const k = 'w'+(j+1), a = c.t.w.map(r => num(r[k])).filter(ok);
+    return { j, set:c.f['s'+(j+1)], n:a.length, m:mean(a), s:sd(a), rg:a.length ? Math.max(...a)-Math.min(...a) : NaN }; }).filter(x => x.n >= 2);
+  const name = x => 'Setting '+(x.j+1)+(x.set!==undefined&&x.set!=='' ? ' ('+x.set+' '+unit+')' : '');
+  return {
+    fields: Array.from({length:NSET}, (_, j) => N('s'+(j+1), what+' – setting '+(j+1), unit)).concat([N('sel','Selected '+what.toLowerCase(), unit)]),
+    table: { k:'w', title:'Part / shot weight (g) – 10 shots per setting', rows:rowsOf('n', Array.from({length:10}, (_, i) => String(i+1))),
+      cols:[C('n','Shot')].concat(Array.from({length:NSET}, (_, j) => C('w'+(j+1), 'Setting '+(j+1)+' g', 'num'))) },
+    results: c => { const st = stats(c); if (!st.length) return [];
+      const best = st.reduce((a, b) => b.s < a.s ? b : a);
+      return [['Most consistent', name(best), 'good']].concat(st.map(x => [name(x)+' — range '+fmt(x.rg,4)+' g · mean '+fmt(x.m,3)+' g · CV '+fmt(x.s/x.m*100,3)+' %', 'σ '+fmt(x.s,4)+' g', x === best ? 'good' : ''])); },
+    chart: c => { const st = stats(c); if (st.length < 2) return '';
+      return barChart({ title:'Weight variation (σ) per setting – lower is better', yLabel:'σ g', labels:st.map(x => 'S'+(x.j+1)+(x.set ? ' '+x.set : '')), values:st.map(x => x.s), dec:4 }); }
+  };
+}
+const CS_BP = cs('bar', 'Back pressure'), CS_DC = cs('mm', 'Decompression distance');
+
 const SECTIONS = [
 /* ------------------------------ INFO ------------------------------ */
-{ id:'details', title:'Pro-Op Details', lvl:0, grp:'info',
+{ id:'details', title:'Tool Trial Details', lvl:0, grp:'info',
   guide:{ purpose:'General information about this trial. Fill in the information pages (Part, Mould Tool, Moulding Machine, Material …) before starting the process build in Worksheets.',
     how:['Fill in the identity of the trial and who is responsible.','Work top-down through the tree – mark each page “complete” when done.','Use Save JSON regularly and share the file with colleagues.'] },
-  fields:[F('trialId','Trial / Pro-Op ID'), S('trialType','Trial type',['','T0','T1','T2','Optimisation','Validation (OQ/PQ)','Transfer','Other']),
+  fields:[F('trialId','Trial ID'), S('trialType','Trial type',['','T0','T1','T2','Optimisation','Validation (OQ/PQ)','Transfer','Other']),
     F('date','Trial date','date'), F('engineer','Process engineer'), F('site','Site / cell'), S('status','Status',['','Planned','Ongoing','On hold','Approved','Rejected']),
     T('purpose','Purpose / scope of trial')] },
 { id:'part', title:'Part Details', lvl:1, grp:'info',
@@ -292,20 +312,24 @@ const SECTIONS = [
   tables:[{ k:'chk', title:'Start-up checklist', rows:rowsOf('chk',['Material dried – moisture verified','Correct material / lot / masterbatch loaded','Mould water connected – flow & temperature verified','Hot runner heated and soaked','Barrel at temperature, soak time reached','Purged, melt temperature measured','Mould protection (low pressure close) set','Ejectors, cores and robot verified in manual/setup','Shot size started short, increased stepwise','Hold pressure 0 for first shots','First parts checked visually']),
     cols:[C('chk','Check'), C('done','Done','check'), C('by','By'), C('note','Comment')] }] },
 { id:'backpressure', title:'Back Pressure', lvl:1, grp:'ws',
-  guide:{ purpose:'Give a homogeneous melt with consistent density and recovery time.',
-    how:['Start low (typically 50–100 bar specific / 5–10 bar hydraulic).','Increase until recovery time is stable and melt is homogeneous (colour mixing, no unmelts).','Verify recovery ends before cooling ends.'],
-    caution:['Too high back pressure increases shear heat, residence time and fibre breakage.'] },
-  fields:[N('bp','Back pressure','bar'), S('unit','Pressure type',['','Specific (plastic)','Hydraulic']), N('rec','Recovery (dosing) time','s'), N('cool','Cooling time','s'), N('rpm','Screw speed','rpm',{ref:['temps','rpm']})],
-  tables:[{ k:'t', title:'Recovery time consistency', rows:5, cols:[C('bp','Back pressure bar','num'), C('rec','Recovery time s','num'), C('note','Observation')] }],
-  results:c => { const rec = c.v('rec'), cool = c.v('cool'); const r = [];
+  guide:{ purpose:'Find the back pressure that gives the most consistent shot (homogeneous melt, stable density).',
+    how:['Choose 3–5 back pressure settings (e.g. low / nominal / high).','For each setting: let the process stabilise, then take 10 consecutive shots and weigh them.','Enter the weights below – the setting with the lowest weight variation (σ) is the most consistent. Choose that one.','Verify that recovery ends before cooling ends.'],
+    caution:['Too high back pressure increases shear heat, residence time and fibre breakage.'],
+    suggestion:['Change only back pressure between the series – all other settings fixed.'] },
+  fields:[S('unit','Pressure type',['','Specific (plastic)','Hydraulic'])].concat(CS_BP.fields, [N('rec','Recovery (dosing) time','s'), N('cool','Cooling time','s'), N('rpm','Screw speed','rpm',{ref:['temps','rpm']})]),
+  tables:[CS_BP.table],
+  results:c => { const r = CS_BP.results(c), rec = c.v('rec'), cool = c.v('cool');
     if (ok(rec) && ok(cool)) { const m = cool - rec; r.push(['Recovery margin (cooling – recovery)', fmt(m,2)+' s', m >= 1 ? 'good' : m >= 0 ? 'warn' : 'bad']); }
-    const recs = c.t.t.map(x => num(x.rec)).filter(ok); if (recs.length > 1) r.push(['Recovery time range', fmt(Math.max(...recs)-Math.min(...recs),2)+' s','']);
-    return r; } },
+    return r; },
+  chart:CS_BP.chart },
 { id:'decompression', title:'Decompression', lvl:1, grp:'ws',
-  guide:{ purpose:'Screw pull-back after recovery to relieve melt pressure and stop drooling from the nozzle / hot runner.',
-    how:['Use the minimum distance that stops drooling / stringing.'],
-    caution:['Too much decompression draws air into the melt → splay, bubbles and inconsistent shot.'] },
-  fields:[N('dist','Decompression distance','mm'), N('spd','Decompression speed','mm/s'), S('drool','Drooling / stringing',['','None','Slight','Yes']), T('obs','Observations')] },
+  guide:{ purpose:'Screw pull-back after recovery to relieve melt pressure and stop drooling – choose the distance that gives the most consistent shot.',
+    how:['Choose 3–5 decompression distances.','For each setting: let the process stabilise, then take 10 consecutive shots and weigh them.','Enter the weights below – the setting with the lowest weight variation (σ) is the most consistent. Choose that one (it must also stop drooling / stringing).'],
+    caution:['Too much decompression draws air into the melt → splay, bubbles and inconsistent shot.'],
+    suggestion:['Keep decompression speed fixed and change only the distance between the series.'] },
+  fields:CS_DC.fields.concat([N('spd','Decompression speed','mm/s'), S('drool','Drooling / stringing',['','None','Slight','Yes']), T('obs','Observations')]),
+  tables:[CS_DC.table],
+  results:CS_DC.results, chart:CS_DC.chart },
 { id:'viscosity', title:'Viscosity Curve', lvl:1, grp:'ws', isNew:true,
   guide:{ purpose:'Find the injection speed region where viscosity is most stable (scientific moulding step 1). Shows the effect of injection speed on viscosity and reduces lot-to-lot variation.',
     how:['Set hold pressure and hold time to 0 and switchover so parts are ~95 % full.','Set the injection pressure limit to machine maximum so the process is not pressure limited.','Start at max speed, record fill time and peak injection pressure. Reduce speed in steps (e.g. 90, 80 … 10 %) and keep the switchover position at ~95 % fill.','Relative viscosity = peak pressure × fill time × intensification ratio. Shear rate ≈ 1 / fill time.','Choose a speed in the flat (right-hand) part of the curve.'],
@@ -589,7 +613,7 @@ function xyChart({ title, xLabel, yLabel, series, vlines = [], xReverse = false,
   });
   return o + '</svg>';
 }
-function barChart({ title, yLabel, labels, values, ref, zoom = false, horizontal = false }) {
+function barChart({ title, yLabel, labels, values, ref, zoom = false, horizontal = false, dec }) {
   if (horizontal) {
     const W = 600, rowH = 26, L = 200, R = 50, Tp = 26, H = Tp + labels.length * rowH + 10, pw = W - L - R, mx = Math.max(...values, 0) || 1;
     let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><text class="ttl" x="8" y="16">${esc(title)}</text>`;
@@ -605,7 +629,7 @@ function barChart({ title, yLabel, labels, values, ref, zoom = false, horizontal
   Y.t.forEach(v => { o += `<line class="gl" x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end">${tl(v)}</text>`; });
   labels.forEach((l, i) => { const x = L + i * bw + bw * 0.18, w = bw * 0.64, y = sy(values[i]), base = sy(Y.lo);
     o += `<rect x="${x}" y="${Math.min(y,base)}" width="${w}" height="${Math.abs(base-y)}" rx="2" fill="var(--s1)"/>`;
-    o += `<text x="${x+w/2}" y="${y-5}" text-anchor="middle">${fmt(values[i], zoom?3:0)}</text>`;
+    o += `<text x="${x+w/2}" y="${y-5}" text-anchor="middle">${fmt(values[i], dec ?? (zoom?3:0))}</text>`;
     const lab = l.length > 16 ? l.slice(0,15)+'…' : l; o += `<text x="${x+w/2}" y="${Tp+ph+16}" text-anchor="middle">${esc(lab)}</text>`; });
   o += `<line class="ax" x1="${L}" x2="${W-R}" y1="${Tp+ph}" y2="${Tp+ph}"/><text transform="translate(14 ${Tp+ph/2}) rotate(-90)" text-anchor="middle">${esc(yLabel)}</text>`;
   if (ref && ok(ref.y)) o += `<line x1="${L}" x2="${W-R}" y1="${sy(ref.y)}" y2="${sy(ref.y)}" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W-R-4}" y="${sy(ref.y)-5}" text-anchor="end" style="fill:var(--bad)">${esc(ref.label)} ${fmt(ref.y,zoom?3:0)}</text>`;
