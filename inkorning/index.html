@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mould Tool Trial</title>
+<meta name="description" content="Guide and template for running a mould tool trial using scientific moulding.">
+<meta name="theme-color" content="#1f4e79">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f3f5f8; --panel:#ffffff; --panel2:#f8fafc; --ink:#1b2430; --muted:#5d6b7c; --line:#d8dee6;
+  --accent:#1f4e79; --accent-ink:#ffffff; --accent-soft:#e3edf7; --sel:#cfe0f3;
+  --good:#1d7a46; --good-soft:#e2f4ea; --warn:#a15c00; --warn-soft:#fdf1dc; --bad:#b42318; --bad-soft:#fde8e6;
+  --s1:#1f6fb5; --s2:#d9792b; --s3:#2f9e6e; --grid:#e7ebf0;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11161d; --panel:#18202a; --panel2:#1d2631; --ink:#e4e9ef; --muted:#9aa7b6; --line:#2d3a49;
+    --accent:#5b9bd5; --accent-ink:#0d1520; --accent-soft:#1d3247; --sel:#24405c;
+    --good:#4cc38a; --good-soft:#163527; --warn:#f0b35a; --warn-soft:#3a2b12; --bad:#f2786c; --bad-soft:#3d1c19;
+    --s1:#6aaee8; --s2:#f0a060; --s3:#5fd0a0; --grid:#263240;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11161d; --panel:#18202a; --panel2:#1d2631; --ink:#e4e9ef; --muted:#9aa7b6; --line:#2d3a49;
+  --accent:#5b9bd5; --accent-ink:#0d1520; --accent-soft:#1d3247; --sel:#24405c;
+  --good:#4cc38a; --good-soft:#163527; --warn:#f0b35a; --warn-soft:#3a2b12; --bad:#f2786c; --bad-soft:#3d1c19;
+  --s1:#6aaee8; --s2:#f0a060; --s3:#5fd0a0; --grid:#263240;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:8px 16px;background:var(--accent);color:var(--accent-ink)}
+header.top h1{font-size:17px;margin:0 auto 0 0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top .sub{font-weight:400;opacity:.8;font-size:13px;margin-left:6px}
+.tbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:inherit;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px}
+.tbtn:hover{background:rgba(255,255,255,.26)}
+#menuBtn{display:none}
+.layout{display:flex;min-height:calc(100vh - 50px)}
+nav#side{width:300px;flex:0 0 300px;background:var(--panel);border-right:1px solid var(--line);padding:10px 6px 40px;
+  overflow:auto;position:sticky;top:50px;height:calc(100vh - 50px)}
+.prog{margin:4px 10px 12px;font-size:12px;color:var(--muted)}
+.bar{height:6px;background:var(--grid);border-radius:3px;overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;background:var(--good)}
+.tree a{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:4px;color:var(--ink);text-decoration:none;cursor:pointer;font-size:14px}
+.tree a:hover{background:var(--accent-soft)}
+.tree a.active{background:var(--sel);font-weight:600}
+.tree .tg{width:16px;height:16px;flex:0 0 16px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--muted);
+  border-radius:2px;font-size:12px;line-height:1;color:var(--muted)}
+.tree .sp{width:16px;flex:0 0 16px}
+.tree .ok{margin-left:auto;color:var(--good);font-weight:700}
+.tree .new{font-size:10px;background:var(--warn-soft);color:var(--warn);border-radius:3px;padding:0 4px;margin-left:4px}
+.tree .num{color:var(--muted);font-size:12px;min-width:18px}
+.tree ul{list-style:none;margin:0;padding:0}
+.tree ul ul{padding-left:18px}
+.tree li.closed>ul{display:none}
+main{flex:1;min-width:0;padding:20px 24px 80px;max-width:1100px}
+.crumb{font-size:12px;color:var(--muted);margin-bottom:2px}
+main h2{margin:0 0 12px;font-size:22px}
+.guide{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:4px 14px;margin-bottom:16px}
+.guide summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--accent)}
+.guide h4{margin:8px 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.guide h4.c{color:var(--warn)} .guide h4.s{color:var(--good)}
+.guide ul,.guide ol{margin:2px 0 8px;padding-left:20px}
+.guide p{margin:4px 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:16px}
+.card h3{margin:0 0 10px;font-size:15px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 14px}
+.fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+.fld.wide{grid-column:1/-1}
+.fld input[type=text],.fld input[type=date],.fld select,.fld textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel2)}
+.fld textarea{min-height:70px;resize:vertical}
+.fld .u{font-size:11px;color:var(--muted)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.tblwrap{overflow-x:auto}
+table.dt{border-collapse:collapse;width:100%;min-width:420px;font-size:14px}
+table.dt th{background:var(--panel2);text-align:left;font-weight:600;font-size:12px;color:var(--muted);padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.dt td{border-bottom:1px solid var(--line);padding:2px 4px}
+table.dt td input[type=text],table.dt td select{width:100%;min-width:60px;border:1px solid transparent;background:transparent;padding:4px}
+table.dt td input[type=text]:hover,table.dt td select:hover{border-color:var(--line)}
+table.dt td.calc{background:var(--accent-soft);font-variant-numeric:tabular-nums;padding:4px 8px;white-space:nowrap}
+table.dt td.del button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px}
+table.dt td.del button:hover{color:var(--bad)}
+.addrow{margin-top:8px;border:1px dashed var(--line);background:none;border-radius:4px;padding:4px 10px;cursor:pointer;color:var(--accent)}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.res{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.res .l{font-size:12px;color:var(--muted)}
+.res .v{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.res.good{background:var(--good-soft);border-color:transparent}.res.good .v{color:var(--good)}
+.res.warn{background:var(--warn-soft);border-color:transparent}.res.warn .v{color:var(--warn)}
+.res.bad{background:var(--bad-soft);border-color:transparent}.res.bad .v{color:var(--bad)}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.chart svg{width:100%;height:auto;max-width:720px;display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:inherit}
+.chart .ax{stroke:var(--muted);stroke-width:1}
+.chart .gl{stroke:var(--grid);stroke-width:1}
+.chart .ttl{fill:var(--ink);font-size:12px;font-weight:600}
+.done{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.done label.chk{display:inline-flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;padding:6px 12px;border-radius:6px;border:1px solid var(--line)}
+.done label.chk.on{background:var(--good-soft);color:var(--good);border-color:transparent}
+.done input[type=checkbox]{width:18px;height:18px}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
+.nav button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.hist{list-style:none;padding:0;margin:0}
+.hist li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hist time{color:var(--muted);font-size:12px;margin-right:8px}
+.overview{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.overview a{display:flex;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer;color:var(--ink);text-decoration:none}
+.overview a.ok{border-color:var(--good);background:var(--good-soft)}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+#report{display:none}
+@media (max-width: 820px){
+  #menuBtn{display:inline-block}
+  nav#side{position:fixed;left:0;top:0;height:100vh;z-index:30;transform:translateX(-100%);transition:transform .2s;box-shadow:2px 0 12px rgba(0,0,0,.25);padding-top:16px}
+  body.menu nav#side{transform:none}
+  body.menu .scrim{display:block}
+  main{padding:14px 16px 80px}
+  header.top{padding:8px 16px}
+  header.top .sub{display:none}
+}
+.scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:25}
+/* ---------- Print report ---------- */
+@media print{
+  :root{--bg:#fff;--panel:#fff;--panel2:#fff;--ink:#000;--muted:#444;--line:#bbb;--accent-soft:#eef3f8;--grid:#e5e5e5}
+  body{background:#fff;font-size:11px}
+  header.top,.layout,.toast,.scrim{display:none!important}
+  #report{display:block}
+  #report h1{font-size:18px;margin:0 0 4px}
+  #report h2{font-size:14px;margin:14px 0 6px;border-bottom:2px solid #1f4e79;padding-bottom:2px;break-after:avoid}
+  #report section{break-inside:avoid-page;margin-bottom:8px}
+  #report .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 12px}
+  #report .kv div{border-bottom:1px dotted #ccc;padding:1px 0}
+  #report .kv b{font-weight:600;color:#444;margin-right:4px}
+  #report table{border-collapse:collapse;width:100%;margin:4px 0}
+  #report th,#report td{border:1px solid #bbb;padding:2px 4px;text-align:left;font-size:10px}
+  #report th{background:#eef3f8}
+  #report .results{grid-template-columns:repeat(4,1fr);gap:4px}
+  #report .res{padding:4px 6px}#report .res .v{font-size:12px}
+  #report .chart svg{max-width:420px}
+  #report .status{font-weight:600}
+  #report .meta{color:#444;margin-bottom:10px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="tbtn" id="menuBtn" aria-label="Menu">☰</button>
+  <h1>Mould Tool Trial <span class="sub" id="hdrSub"></span></h1>
+  <button class="tbtn" id="btnNew" title="Start a new empty trial">New</button>
+  <button class="tbtn" id="btnOpen" title="Open a trial from a JSON file">Open</button>
+  <button class="tbtn" id="btnSave" title="Save the trial as a JSON file">Save JSON</button>
+  <button class="tbtn" id="btnCsv" title="Export all tables as CSV (Excel)">Export CSV</button>
+  <button class="tbtn" id="btnPrint" title="Print or save as PDF">Print / PDF</button>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+</header>
+<div class="scrim" id="scrim"></div>
+<div class="layout">
+  <nav id="side"><div class="prog" id="prog"></div><div class="tree" id="tree"></div></nav>
+  <main id="main"></main>
+</div>
+<div id="report"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { if (v === null || v === undefined || v === '') return NaN; const n = parseFloat(String(v).replace(',', '.').replace(/\s/g,'')); return isFinite(n) ? n : NaN; };
+const ok = n => typeof n === 'number' && isFinite(n);
+const fmt = (n, d = 2) => ok(n) ? (Math.abs(n) >= 1e5 ? n.toExponential(2) : n.toFixed(d).replace(/\.?0+$/, m => m.includes('.') ? '' : m)) : '–';
+const fx = (n, d = 2) => ok(n) ? n.toFixed(d) : '–';
+const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
+const sd = a => { if (a.length < 2) return NaN; const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* Field helpers: F(key,label,type,extra) */
+const F = (k, label, type = 'text', x = {}) => ({ k, label, type, ...x });
+const N = (k, label, unit, x = {}) => F(k, label, 'num', { unit, ...x });
+const T = (k, label, x = {}) => F(k, label, 'textarea', { wide: true, ...x });
+const S = (k, label, opts, x = {}) => F(k, label, 'select', { opts, ...x });
+const C = (k, label, type = 'text', x = {}) => ({ k, label, type, ...x });   // table column
+const CALC = (k, label, calc, d = 2) => ({ k, label, calc, d });
+const YESNO = ['', 'Yes', 'No'];
+const RESULT = ['', 'OK', 'Short shot', 'Sink', 'Flash', 'Burn', 'Splay', 'Dimension NOK', 'Other NOK'];
+const rowsOf = (keyName, list) => list.map(v => ({ [keyName]: v }));
+
+/* =====================================================================
+   Section definitions
+   ctx: f = own fields, t = own tables, v(key) = numeric own field or its ref fallback,
+        g(sec,key) = raw value from other section
+   ===================================================================== */
+const SECTIONS = [
+/* ------------------------------ INFO ------------------------------ */
+{ id:'details', title:'Pro-Op Details', lvl:0, grp:'info',
+  guide:{ purpose:'General information about this trial. Fill in the information pages (Part, Mould Tool, Moulding Machine, Material …) before starting the process build in Worksheets.',
+    how:['Fill in the identity of the trial and who is responsible.','Work top-down through the tree – mark each page “complete” when done.','Use Save JSON regularly and share the file with colleagues.'] },
+  fields:[F('trialId','Trial / Pro-Op ID'), S('trialType','Trial type',['','T0','T1','T2','Optimisation','Validation (OQ/PQ)','Transfer','Other']),
+    F('date','Trial date','date'), F('engineer','Process engineer'), F('site','Site / cell'), S('status','Status',['','Planned','Ongoing','On hold','Approved','Rejected']),
+    T('purpose','Purpose / scope of trial')] },
+{ id:'part', title:'Part Details', lvl:1, grp:'info',
+  fields:[F('partNo','Part number'), F('partName','Part name'), F('rev','Revision / drawing'), F('customer','Customer'),
+    N('cav','Number of cavities','pcs'), N('wt','Part weight (per cavity)','g'), N('shotWt','Shot weight (incl. runner)','g'),
+    N('wall','Nominal wall thickness','mm'), N('wallMax','Max wall thickness','mm'), N('area','Projected area per cavity','cm²'),
+    T('crit','Critical dimensions / CTQ'), T('cosm','Cosmetic & functional requirements')] },
+{ id:'tool', title:'Mould Tool', lvl:1, grp:'info', parent:true,
+  fields:[F('toolNo','Tool number'), F('toolMaker','Tool maker'), N('cav','Cavities','pcs',{ref:['part','cav']}),
+    S('runner','Runner system',['','Cold runner','Hot runner','Hot-to-cold runner','Valve gated hot runner']),
+    S('gateType','Gate type',['','Pin / point','Submarine / tunnel','Edge','Fan','Film','Direct sprue','Valve gate','Other']),
+    F('gateSize','Gate dimensions','text',{unit:'mm'}), F('toolSize','Tool size (W×H×L)','text',{unit:'mm'}), N('toolWt','Tool weight','kg'),
+    F('ejection','Ejection type'), T('toolNotes','Venting, inserts, known issues')] },
+{ id:'hotrunner', title:'Hot Runner (Mould Tool)', lvl:2, grp:'info',
+  fields:[F('make','Make / system'), F('ctrl','Controller'), F('nozType','Nozzle type'), S('valve','Valve gates',YESNO), F('actuation','Valve actuation / sequence')],
+  tables:[{ k:'zones', title:'Hot runner zones', rows:rowsOf('zone',['Manifold','Nozzle 1','Nozzle 2','Nozzle 3','Nozzle 4']),
+    cols:[C('zone','Zone'), C('set','Set temp °C','num'), C('act','Actual °C','num'), C('note','Note')] }] },
+{ id:'core', title:'Core Function', lvl:2, grp:'info',
+  tables:[{ k:'cores', title:'Cores / slides / unscrewing', rows:3,
+    cols:[C('name','Core / slide'), C('act','Actuation','select',{opts:['','Hydraulic','Pneumatic','Mechanical','Electric']}), C('in','Core in (when)'), C('out','Core out (when)'), C('sens','Limit switch / sensor'), C('note','Note')] }] },
+{ id:'sequence', title:'Sequence', lvl:2, grp:'info',
+  tables:[{ k:'seq', title:'Machine / mould sequence', rows:rowsOf('step',['1','2','3','4','5','6','7','8']),
+    cols:[C('step','Step'), C('mov','Movement'), C('cond','Condition / signal'), C('note','Note')] }] },
+{ id:'machine', title:'Moulding Machine', lvl:1, grp:'info', parent:true,
+  fields:[F('make','Make'), F('model','Model'), F('machNo','Machine number'), N('clamp','Max clamp force','kN'),
+    N('screw','Screw diameter','mm'), N('maxP','Max injection pressure','bar'), N('ir','Intensification ratio','–',{hint:'Plastic / hydraulic pressure. Use 1 if the machine shows plastic (specific) pressure.'}),
+    N('maxVol','Max shot volume','cm³'), N('maxSpd','Max injection speed','mm/s'), S('drive','Drive',['','Hydraulic','Electric','Hybrid']), F('ctrl','Control / software')] },
+{ id:'robot', title:'Robot', lvl:2, grp:'info',
+  fields:[F('make','Make / model'), F('prog','Program number'), F('eoat','Gripper / EOAT'), N('toTime','Take-out time','s'), T('notes','Notes')] },
+{ id:'mtc', title:'MTC', lvl:2, grp:'info',
+  fields:[F('units','MTC units (make / no.)')],
+  tables:[{ k:'circ', title:'Temperature control circuits', rows:4,
+    cols:[C('circ','Circuit'), C('side','Side','select',{opts:['','Fixed','Moving','Core','Slide']}), C('med','Medium','select',{opts:['','Water','Oil','Chilled water']}), C('set','Set °C','num'), C('flow','Flow l/min','num'), C('ret','Return °C','num')] }] },
+{ id:'equipment', title:'Additional Equipment', lvl:2, grp:'info',
+  tables:[{ k:'eq', title:'Additional equipment', rows:3,
+    cols:[C('eq','Equipment'), C('model','Make / model'), C('set','Setting'), C('note','Note')] }] },
+{ id:'material', title:'Material', lvl:1, grp:'info',
+  fields:[F('trade','Trade name / grade'), F('supplier','Supplier'), F('lot','Lot number'), F('color','Colour / masterbatch'), N('mb','Masterbatch ratio','%'),
+    N('regrind','Regrind allowed','%'), N('meltMin','Melt temp min','°C'), N('meltMax','Melt temp max','°C'), N('mouldMin','Mould temp min','°C'), N('mouldMax','Mould temp max','°C'),
+    N('resMax','Max residence time','min'), N('dens','Melt density','g/cm³'), N('shearMax','Max shear rate','1/s'), N('moistMax','Max moisture','%')] },
+{ id:'dryer', title:'Dryer', lvl:1, grp:'info',
+  fields:[F('type','Dryer type / no.'), N('temp','Drying temperature','°C'), N('time','Drying time','h'), N('dew','Dew point','°C'),
+    N('moist','Measured moisture','%'), N('cap','Hopper capacity','kg'), N('thru','Throughput','kg/h')],
+  results:c => { const t = c.v('moist'), m = c.g('material','moistMax'), cap = c.v('cap'), th = c.v('thru'); const r = [];
+    if (ok(t) && ok(m)) r.push(['Moisture vs limit', fmt(t,3)+' / '+fmt(m,3)+' %', t <= m ? 'good' : 'bad']);
+    if (ok(cap) && ok(th) && th > 0) r.push(['Residence time in hopper', fmt(cap/th,1)+' h', ok(c.v('time')) ? (cap/th >= c.v('time') ? 'good' : 'warn') : '']);
+    return r; } },
+{ id:'nozzle', title:'Mould Nozzle Control', lvl:1, grp:'info',
+  fields:[F('type','Nozzle type'), N('orif','Orifice diameter','mm'), N('rad','Nozzle tip radius','mm'), N('bush','Sprue bushing radius','mm'),
+    N('temp','Nozzle set temp','°C'), S('shut','Shut-off nozzle',YESNO), S('contact','Nozzle contact',['','Permanent','Retract after dosing','Retract after hold'])] },
+{ id:'original', title:'Original Process', lvl:0, grp:'info',
+  guide:{ purpose:'Record the starting process (from tool maker, previous trial, simulation or similar part) so changes can be traced.' },
+  fields:[F('source','Source of original process')],
+  tables:[{ k:'p', title:'Original settings', rows:rowsOf('par',['Melt temperature','Mould temperature fixed / moving','Injection speed','Switchover position','Injection pressure limit','Hold pressure','Hold time','Cooling time','Shot size','Back pressure','Screw speed','Clamp force','Cycle time']),
+    cols:[C('par','Parameter'), C('val','Value'), C('unit','Unit'), C('note','Note')] }] },
+{ id:'infonotes', title:'Notes', lvl:0, grp:'info', fields:[T('notes','Notes',{rows:10})] },
+{ id:'users', title:'Users', lvl:0, grp:'info',
+  tables:[{ k:'u', title:'Participants / sign-off', rows:3, cols:[C('name','Name'), C('role','Role'), C('date','Date'), C('sign','Initials / sign')] }] },
+{ id:'history', title:'History', lvl:0, grp:'info', special:'history' },
+
+/* ---------------------------- WORKSHEETS ---------------------------- */
+{ id:'worksheets', title:'Worksheets', lvl:0, grp:'ws', special:'overview', parent:true,
+  guide:{ purpose:'The process is built step by step in the order below (scientific moulding). Viscosity Curve and Pressure Drop Study are inserted where they belong in the flow.',
+    how:['Work through each step in order. Each step has a short guide, inputs and calculated results.','Tick “Step accepted” when the result is approved and the setting is entered on the machine.','Later steps use results from earlier ones (e.g. fill time, intensification ratio).'] } },
+{ id:'temps', title:'Temps & Screw Speed', lvl:1, grp:'ws',
+  guide:{ purpose:'Set barrel temperature profile and screw speed within the material supplier’s window.',
+    how:['Start in the middle of the recommended melt range.','Measure the real melt temperature on an air shot with a pyrometer probe.','Set screw speed so recovery finishes ~1–2 s before the end of cooling.'],
+    caution:['Check residence time – long residence at high temperature degrades the material.'],
+    suggestion:['Keep screw surface speed within the supplier’s limit (typically 0.2–0.5 m/s for sensitive grades).'] },
+  fields:[N('melt','Measured melt temp (air shot)','°C'), N('rpm','Screw speed','rpm'), N('cycle','Expected cycle time','s'),
+    N('shotWt','Shot weight','g',{ref:['part','shotWt']}), N('maxVol','Max shot volume','cm³',{ref:['machine','maxVol']}), N('dens','Melt density','g/cm³',{ref:['material','dens']}), N('screw','Screw diameter','mm',{ref:['machine','screw']})],
+  tables:[{ k:'zones', title:'Barrel temperature profile', rows:rowsOf('zone',['Nozzle','Zone 1 (front)','Zone 2','Zone 3','Zone 4 (rear)','Feed throat']),
+    cols:[C('zone','Zone'), C('set','Set °C','num'), C('act','Actual °C','num')] }],
+  results:c => { const r = [], mv = c.v('maxVol'), d = c.v('dens'), sw = c.v('shotWt'), cy = c.v('cycle'), D = c.v('screw'), rpm = c.v('rpm');
+    const melt = c.v('melt'), mn = c.g('material','meltMin'), mx = c.g('material','meltMax');
+    if (ok(melt)) r.push(['Melt temp vs material window', fmt(melt,0)+' °C', ok(mn)&&ok(mx) ? (melt>=mn&&melt<=mx?'good':'bad') : '']);
+    if (ok(mv) && ok(d) && ok(sw) && sw > 0) { const usage = sw/(mv*d)*100; r.push(['Barrel usage (shot / capacity)', fmt(usage,0)+' %', usage < 20 || usage > 80 ? 'warn' : 'good']);
+      if (ok(cy)) { const res = mv*d/sw*cy/60, lim = c.g('material','resMax'); r.push(['Residence time', fmt(res,1)+' min', ok(lim) ? (res<=lim?'good':'bad') : '']); } }
+    if (ok(D) && ok(rpm)) r.push(['Screw surface speed', fmt(Math.PI*D*rpm/60000,2)+' m/s', '']);
+    return r; },
+  note:'Residence time ≈ (max shot volume × density / shot weight) × cycle time. Ideal barrel usage 20–80 %.' },
+{ id:'startup', title:'Start Up Procedure', lvl:1, grp:'ws',
+  guide:{ purpose:'A safe, repeatable start-up of tool and machine.', how:['Tick each check and comment deviations.'],
+    caution:['Start with short shots and zero hold pressure to protect the tool from flash or overpacking.'] },
+  tables:[{ k:'chk', title:'Start-up checklist', rows:rowsOf('chk',['Material dried – moisture verified','Correct material / lot / masterbatch loaded','Mould water connected – flow & temperature verified','Hot runner heated and soaked','Barrel at temperature, soak time reached','Purged, melt temperature measured','Mould protection (low pressure close) set','Ejectors, cores and robot verified in manual/setup','Shot size started short, increased stepwise','Hold pressure 0 for first shots','First parts checked visually']),
+    cols:[C('chk','Check'), C('done','Done','check'), C('by','By'), C('note','Comment')] }] },
+{ id:'backpressure', title:'Back Pressure', lvl:1, grp:'ws',
+  guide:{ purpose:'Give a homogeneous melt with consistent density and recovery time.',
+    how:['Start low (typically 50–100 bar specific / 5–10 bar hydraulic).','Increase until recovery time is stable and melt is homogeneous (colour mixing, no unmelts).','Verify recovery ends before cooling ends.'],
+    caution:['Too high back pressure increases shear heat, residence time and fibre breakage.'] },
+  fields:[N('bp','Back pressure','bar'), S('unit','Pressure type',['','Specific (plastic)','Hydraulic']), N('rec','Recovery (dosing) time','s'), N('cool','Cooling time','s'), N('rpm','Screw speed','rpm',{ref:['temps','rpm']})],
+  tables:[{ k:'t', title:'Recovery time consistency', rows:5, cols:[C('bp','Back pressure bar','num'), C('rec','Recovery time s','num'), C('note','Observation')] }],
+  results:c => { const rec = c.v('rec'), cool = c.v('cool'); const r = [];
+    if (ok(rec) && ok(cool)) { const m = cool - rec; r.push(['Recovery margin (cooling – recovery)', fmt(m,2)+' s', m >= 1 ? 'good' : m >= 0 ? 'warn' : 'bad']); }
+    const recs = c.t.t.map(x => num(x.rec)).filter(ok); if (recs.length > 1) r.push(['Recovery time range', fmt(Math.max(...recs)-Math.min(...recs),2)+' s','']);
+    return r; } },
+{ id:'decompression', title:'Decompression', lvl:1, grp:'ws',
+  guide:{ purpose:'Screw pull-back after recovery to relieve melt pressure and stop drooling from the nozzle / hot runner.',
+    how:['Use the minimum distance that stops drooling / stringing.'],
+    caution:['Too much decompression draws air into the melt → splay, bubbles and inconsistent shot.'] },
+  fields:[N('dist','Decompression distance','mm'), N('spd','Decompression speed','mm/s'), S('drool','Drooling / stringing',['','None','Slight','Yes']), T('obs','Observations')] },
+{ id:'viscosity', title:'Viscosity Curve', lvl:1, grp:'ws', isNew:true,
+  guide:{ purpose:'Find the injection speed region where viscosity is most stable (scientific moulding step 1). Shows the effect of injection speed on viscosity and reduces lot-to-lot variation.',
+    how:['Set hold pressure and hold time to 0 and switchover so parts are ~95 % full.','Set the injection pressure limit to machine maximum so the process is not pressure limited.','Start at max speed, record fill time and peak injection pressure. Reduce speed in steps (e.g. 90, 80 … 10 %) and keep the switchover position at ~95 % fill.','Relative viscosity = peak pressure × fill time × intensification ratio. Shear rate ≈ 1 / fill time.','Choose a speed in the flat (right-hand) part of the curve.'],
+    caution:['May not be applicable to insert moulded or optical components.','Fast injection speeds may cause material degradation and burning.'],
+    suggestion:['Inject as fast as you NEED to and not as fast as you can. Slower speeds are often more robust.'] },
+  fields:[N('ir','Intensification ratio','–',{ref:['machine','ir']}), N('thr','Flat region threshold','% change',{def:'5'}), N('sel','Selected injection speed','mm/s or %'), N('selFt','Fill time at selected speed','s')],
+  tables:[{ k:'v', title:'Viscosity data', rows:10,
+    cols:[C('spd','Inj. speed','num'), C('ft','Fill time s','num'), C('pp','Peak inj. pressure bar','num'),
+      CALC('visc','Rel. viscosity bar·s',(r,i,rows,c)=>{const ir=c.v('ir'); return num(r.pp)*num(r.ft)*(ok(ir)?ir:1);},1),
+      CALC('shear','Rel. shear rate 1/s',r=>1/num(r.ft),2),
+      CALC('dv','Δ visc. vs prev %',(r,i,rows,c)=>{ if(!i) return NaN; const ir=ok(c.v('ir'))?c.v('ir'):1; const a=num(rows[i-1].pp)*num(rows[i-1].ft)*ir, b=num(r.pp)*num(r.ft)*ir; return (b-a)/a*100; },1)] }],
+  calc:c => { const ir = ok(c.v('ir')) ? c.v('ir') : 1;
+    const pts = c.t.v.map(r => ({ spd:num(r.spd), x:1/num(r.ft), y:num(r.pp)*num(r.ft)*ir })).filter(p => ok(p.x)&&ok(p.y)).sort((a,b)=>a.x-b.x);
+    return pts; },
+  results:c => { const pts = c.calc(); const thr = ok(c.v('thr')) ? c.v('thr') : 5; const r = [];
+    if (pts.length < 3) return [['Status','Enter at least 3 points','']];
+    let k = pts.length - 1; while (k > 0 && Math.abs((pts[k].y - pts[k-1].y)/pts[k-1].y*100) < thr) k--;
+    const s = pts[k];
+    r.push(['Flat region starts at speed', ok(s.spd) ? fmt(s.spd,1) : '–', k < pts.length-1 ? 'good' : 'warn']);
+    r.push(['…fill time / shear rate', fmt(1/s.x,3)+' s / '+fmt(s.x,2)+' 1/s','']);
+    r.push(['Viscosity range in flat region', fmt(Math.min(...pts.slice(k).map(p=>p.y)),0)+' – '+fmt(Math.max(...pts.slice(k).map(p=>p.y)),0),'']);
+    if (ok(c.v('sel'))) r.push(['Selected speed', fmt(c.v('sel'),1), '']);
+    return r; },
+  chart:c => { const pts = c.calc(); if (pts.length < 2) return ''; const ir = ok(c.v('ir')) ? '' : ' (IR=1)';
+    return xyChart({ title:'Relative viscosity vs shear rate'+ir, xLabel:'Relative shear rate (1/s)', yLabel:'Rel. viscosity',
+      series:[{ pts:pts.map(p=>[p.x,p.y]), color:'var(--s1)', labels:pts.map(p=>ok(p.spd)?fmt(p.spd,0):'') }] }); },
+  note:'Points are sorted by shear rate. The flat region is where consecutive points change less than the threshold.' },
+{ id:'cavity', title:'Cavity Balance', lvl:1, grp:'ws',
+  guide:{ purpose:'Shows the fill balance between all cavities and helps achieve better cavity-to-cavity consistency.',
+    how:['Use the selected injection speed, no hold pressure.','Make short shots with cavities almost full (~95 %).','Weigh each cavity for 3 shots.'],
+    caution:['% imbalance can be very deceiving on smaller parts.'],
+    suggestion:['Study the % imbalance with the cavities almost full.','Do not have a fixed “acceptable imbalance limit” (e.g. 3 %, 5 % or 10 %) – judge from the part requirements and the process.'] },
+  fields:[F('fill','Fill level studied','text',{unit:'e.g. 95 %'}), N('spd','Injection speed used','',{ref:['viscosity','sel']})],
+  tables:[{ k:'c', title:'Cavity weights (g)', rowsFn:c => { const n = num(c.g('part','cav')); return rowsOf('cav', Array.from({length: ok(n)&&n>0&&n<=64 ? n : 4}, (_,i)=>String(i+1))); },
+    cols:[C('cav','Cavity'), C('w1','Shot 1','num'), C('w2','Shot 2','num'), C('w3','Shot 3','num'),
+      CALC('avg','Average',r=>{const a=[r.w1,r.w2,r.w3].map(num).filter(ok); return a.length?mean(a):NaN;},3),
+      CALC('dev','Dev. from mean %',(r,i,rows)=>{ const avgs=rows.map(x=>mean([x.w1,x.w2,x.w3].map(num).filter(ok))).filter(ok); const a=mean([r.w1,r.w2,r.w3].map(num).filter(ok)); return (a-mean(avgs))/mean(avgs)*100; },2)] }],
+  results:c => { const rows = c.t.c.map(r => ({ cav:r.cav, a:mean([r.w1,r.w2,r.w3].map(num).filter(ok)) })).filter(x => ok(x.a));
+    if (rows.length < 2) return [];
+    const mx = rows.reduce((a,b)=>b.a>a.a?b:a), mn = rows.reduce((a,b)=>b.a<a.a?b:a), imb = (mx.a-mn.a)/mx.a*100;
+    return [['Imbalance (max–min)/max', fmt(imb,2)+' %', imb <= 5 ? 'good' : imb <= 10 ? 'warn' : 'bad'], ['Heaviest cavity', mx.cav+' ('+fmt(mx.a,3)+' g)',''], ['Lightest cavity', mn.cav+' ('+fmt(mn.a,3)+' g)',''], ['Weight difference', fmt(mx.a-mn.a,3)+' g','']]; },
+  chart:c => { const rows = c.t.c.map(r => ({ l:r.cav, a:mean([r.w1,r.w2,r.w3].map(num).filter(ok)) })).filter(x=>ok(x.a)); if (rows.length < 2) return '';
+    return barChart({ title:'Average weight per cavity', yLabel:'g', labels:rows.map(r=>'Cav '+r.l), values:rows.map(r=>r.a), ref:{ y:mean(rows.map(r=>r.a)), label:'mean' }, zoom:true }); },
+  note:'Colour coding (≤5 % / ≤10 %) is only a guide – evaluate against part requirements.' },
+{ id:'hrsettings', title:'Hot Runner Settings', lvl:1, grp:'ws',
+  guide:{ purpose:'Fine-tune hot runner zone temperatures, e.g. to correct cavity imbalance, stringing or freeze-off.',
+    how:['Change one zone at a time and re-check the cavity balance.'],
+    caution:['Do not exceed the material’s maximum melt temperature – degradation in the manifold is hard to detect.'] },
+  tables:[{ k:'z', title:'Hot runner adjustments', rowsFn:c => (c.st('hotrunner').t.zones||[]).filter(r=>r.zone).map(r=>({zone:r.zone, set:r.set})),
+    cols:[C('zone','Zone'), C('set','Original set °C','num'), C('new','Adjusted to °C','num'), CALC('d','Δ °C',r=>num(r.new)-num(r.set),0), C('why','Reason / effect')] }],
+  fields:[T('obs','Observations')] },
+{ id:'injtime', title:'Injection Time', lvl:1, grp:'ws',
+  guide:{ purpose:'Lock in the injection speed / fill time chosen from the viscosity curve and confirm it is repeatable.',
+    how:['Set the selected speed. Record fill time and cushion for a number of shots.'],
+    suggestion:['Fill time variation should be very small (typically < 0.02 s). Large variation indicates check-ring or material issues.'] },
+  fields:[N('spd','Injection speed','mm/s',{ref:['viscosity','sel']}), N('ft','Nominal fill time','s',{ref:['viscosity','selFt']}), N('shot','Shot size','mm'), N('so','Switchover position','mm'), N('plim','Injection pressure limit','bar')],
+  tables:[{ k:'s', title:'Repeatability', rows:rowsOf('n',['1','2','3','4','5','6','7','8','9','10']),
+    cols:[C('n','Shot'), C('ft','Fill time s','num'), C('pp','Peak pressure bar','num'), C('cu','Cushion mm','num')] }],
+  results:c => { const r = [];
+    [['ft','Fill time','s',3],['pp','Peak pressure','bar',0],['cu','Cushion','mm',2]].forEach(([k,l,u,d]) => { const a = c.t.s.map(x=>num(x[k])).filter(ok);
+      if (a.length) r.push([l+' mean ± range', fmt(mean(a),d)+' ± '+fmt((Math.max(...a)-Math.min(...a))/2,d)+' '+u, '']); });
+    return r; } },
+{ id:'injprofile', title:'Injection Profile', lvl:1, grp:'ws',
+  guide:{ purpose:'Define speed profile and switchover. A single speed is preferred; use a profile only to solve a specific defect (jetting, gate blush, burn, flow lines).',
+    how:['Positions are screw positions (mm) from shot size towards switchover.','Switchover at ~95–98 % full part (no hold pressure).'],
+    caution:['Each extra profile stage adds a variable – keep it as simple as possible.'] },
+  fields:[S('soMode','Switchover mode',['','Position','Injection pressure','Time','Cavity pressure','Hydraulic pressure']), N('so','Switchover position','mm',{ref:['injtime','so']}), N('shot','Shot size','mm',{ref:['injtime','shot']}), N('pct','Fill at switchover','%')],
+  tables:[{ k:'p', title:'Injection profile (stage 1 starts at shot size)', rows:rowsOf('st',['1','2','3']),
+    cols:[C('st','Stage'), C('to','To position mm','num'), C('spd','Speed mm/s','num'), C('pl','Pressure limit bar','num')] }],
+  chart:c => { const shot = c.v('shot'); const st = c.t.p.filter(r => ok(num(r.to)) && ok(num(r.spd))); if (!ok(shot) || !st.length) return '';
+    const pts = []; let from = shot; st.forEach(r => { pts.push([from, num(r.spd)], [num(r.to), num(r.spd)]); from = num(r.to); });
+    const so = c.v('so');
+    return xyChart({ title:'Injection speed profile', xLabel:'Screw position (mm)', yLabel:'Speed mm/s', xReverse:true, yZero:true,
+      series:[{ pts, color:'var(--s1)', noDots:true }], vlines: ok(so) ? [{ x:so, label:'switchover' }] : [] }); } },
+{ id:'pressuredrop', title:'Pressure Drop Study', lvl:1, grp:'ws', isNew:true,
+  guide:{ purpose:'Shows whether the process is pressure limited, and where pressure is lost (nozzle, runner, gate, part). A process that is not pressure limited is more consistent.',
+    how:['Keep the selected injection speed and an injection pressure limit at maximum.','Record peak injection pressure for: air shot through the nozzle, end of sprue / runner, after gate, ~50 % and ~95 % (end of fill) – adjust switchover position for each short shot.','Compare end-of-fill pressure with the available pressure.'],
+    caution:['When increasing the pressure, exercise caution to prevent mould damage (flash).'],
+    suggestion:['Record the pressure drop through the nozzle and to the end of fill. If the required pressure is close to the limit, the process is pressure limited and the cause (nozzle, runner, gate) can be identified and eliminated.'] },
+  fields:[N('maxP','Max available injection pressure','bar',{ref:['machine','maxP']}), N('lim','Injection pressure limit set','bar',{ref:['injtime','plim']}), N('ir','Intensification ratio','–',{ref:['machine','ir']})],
+  tables:[{ k:'p', title:'Peak pressure by flow position (same units as max pressure)', rows:rowsOf('loc',['Air shot (nozzle)','End of sprue / runner','After gate','~50 % fill','~95 % fill (end of fill)']),
+    cols:[C('loc','Location'), C('pp','Peak pressure bar','num'),
+      CALC('pl','Plastic pressure bar',(r,i,rows,c)=>num(r.pp)*(ok(c.v('ir'))?c.v('ir'):1),0),
+      CALC('pct','% of max',(r,i,rows,c)=>num(r.pp)/c.v('maxP')*100,1),
+      CALC('dp','Δ from previous',(r,i,rows)=>i?num(r.pp)-num(rows[i-1].pp):NaN,0)] }],
+  results:c => { const rows = c.t.p.filter(r=>ok(num(r.pp))); if (!rows.length) return [];
+    const last = rows[rows.length-1], pk = num(last.pp), mx = c.v('maxP'), lim = c.v('lim'), cap = ok(lim) ? lim : mx; const r = [];
+    if (ok(cap)) { const pct = pk/cap*100; r.push(['End-of-fill pressure vs '+(ok(lim)?'limit':'max'), fmt(pct,1)+' %', pct < 80 ? 'good' : pct < 90 ? 'warn' : 'bad']);
+      r.push(['Process', pct >= 90 ? 'PRESSURE LIMITED' : 'Not pressure limited', pct >= 90 ? 'bad' : 'good']); }
+    if (rows.length > 1) { let big = null; for (let i = 1; i < rows.length; i++) { const d = num(rows[i].pp)-num(rows[i-1].pp); if (!big || d > big.d) big = { d, loc:rows[i].loc }; }
+      r.push(['Largest pressure drop', big.loc+' (+'+fmt(big.d,0)+' bar)','']); }
+    return r; },
+  chart:c => { const rows = c.t.p.filter(r=>ok(num(r.pp))); if (!rows.length) return ''; const lim = ok(c.v('lim')) ? c.v('lim') : c.v('maxP');
+    return barChart({ title:'Peak pressure by flow position', yLabel:'bar', labels:rows.map(r=>r.loc||''), values:rows.map(r=>num(r.pp)), ref: ok(lim) ? { y:lim, label: ok(c.v('lim')) ? 'limit' : 'max' } : null }); } },
+{ id:'holdpressure', title:'Holding Pressure', lvl:1, grp:'ws',
+  guide:{ purpose:'Find the hold pressure window: from the lowest pressure that gives acceptable parts (no sink/short) to the highest without flash/overpacking. Set in the middle.',
+    how:['Use a long hold time (beyond expected gate freeze).','Increase hold pressure in steps, record weight and cosmetic result.'],
+    caution:['When increasing the pressure, exercise caution to prevent mould damage.','Higher pressures can cause overpacking of the part.'] },
+  fields:[N('sel','Selected hold pressure','bar')],
+  tables:[{ k:'h', title:'Hold pressure study', rows:8,
+    cols:[C('hp','Hold pressure bar','num'), C('w','Part weight g','num'), C('res','Result','select',{opts:RESULT}), C('dim','Critical dim.','num'), C('note','Note')] }],
+  results:c => { const rows = c.t.h.filter(r=>ok(num(r.hp))); const okR = rows.filter(r=>r.res==='OK').map(r=>num(r.hp)); if (!okR.length) return rows.length ? [['OK points','None yet','warn']] : [];
+    const lo = Math.min(...okR), hi = Math.max(...okR);
+    return [['Hold pressure window', fmt(lo,0)+' – '+fmt(hi,0)+' bar', hi>lo?'good':'warn'], ['Window width', fmt(hi-lo,0)+' bar',''], ['Suggested (mid)', fmt((lo+hi)/2,0)+' bar','good']]; },
+  chart:c => { const rows = c.t.h.filter(r=>ok(num(r.hp))&&ok(num(r.w))).sort((a,b)=>num(a.hp)-num(b.hp)); if (rows.length < 2) return '';
+    return xyChart({ title:'Part weight vs hold pressure', xLabel:'Hold pressure (bar)', yLabel:'Weight g', series:[{ pts:rows.map(r=>[num(r.hp),num(r.w)]), color:'var(--s1)', dotColors:rows.map(r=>r.res==='OK'?'var(--good)':r.res?'var(--bad)':'var(--s1)') }] }); },
+  note:'Green points = OK, red = NOK.' },
+{ id:'holdtime', title:'Holding Time', lvl:1, grp:'ws',
+  guide:{ purpose:'Gate freeze study: find the hold time after which the part weight no longer increases (gate frozen).',
+    how:['Use the selected hold pressure.','Increase hold time in steps (e.g. 0.5–1 s) and weigh the parts (without runner).','Gate freeze = when weight stops increasing. Set hold time = freeze time + margin; reduce cooling time by the same amount to keep the cycle.'],
+    caution:['Valve gates / hot tips may not freeze – then set hold time by part quality.'] },
+  fields:[N('tol','Plateau tolerance','% of max weight',{def:'0.1'}), N('margin','Safety margin','s',{def:'1'}), N('sel','Selected hold time','s')],
+  tables:[{ k:'g', title:'Gate freeze study', rows:10, cols:[C('t','Hold time s','num'), C('w','Part weight g','num'), CALC('inc','Δ weight %',(r,i,rows)=>i?(num(r.w)-num(rows[i-1].w))/num(rows[i-1].w)*100:NaN,3)] }],
+  gf:c => { const pts = c.t.g.map(r=>[num(r.t),num(r.w)]).filter(p=>ok(p[0])&&ok(p[1])).sort((a,b)=>a[0]-b[0]); if (pts.length < 3) return null;
+    const mx = Math.max(...pts.map(p=>p[1])), tol = ok(c.v('tol')) ? c.v('tol') : 0.1; const f = pts.find(p => p[1] >= mx*(1-tol/100)); return { pts, t:f[0], w:mx }; },
+  results:c => { const g = c.gf(); if (!g) return []; const m = ok(c.v('margin')) ? c.v('margin') : 1;
+    return [['Gate freeze time', fmt(g.t,2)+' s','good'], ['Recommended hold time', fmt(g.t+m,2)+' s','good'], ['Max part weight', fmt(g.w,3)+' g','']]; },
+  chart:c => { const g = c.gf(); if (!g) return '';
+    return xyChart({ title:'Gate freeze – weight vs hold time', xLabel:'Hold time (s)', yLabel:'Weight g', series:[{ pts:g.pts, color:'var(--s1)' }], vlines:[{ x:g.t, label:'freeze' }] }); } },
+{ id:'holdprofile', title:'Holding Profile', lvl:1, grp:'ws',
+  guide:{ purpose:'Define hold pressure stages. A single stage is preferred; a decreasing profile can reduce stress near the gate or flash.',
+    how:['Total hold time should equal the selected hold time.'] },
+  fields:[N('total','Selected hold time','s',{ref:['holdtime','sel']}), N('hp','Selected hold pressure','bar',{ref:['holdpressure','sel']})],
+  tables:[{ k:'p', title:'Hold profile', rows:rowsOf('st',['1','2','3']), cols:[C('st','Stage'), C('t','Time s','num'), C('p','Pressure bar','num'), C('spd','Speed limit mm/s','num')] }],
+  results:c => { const s = c.t.p.map(r=>num(r.t)).filter(ok).reduce((a,b)=>a+b,0); const tot = c.v('total'); if (!s) return [];
+    return [['Sum of stages', fmt(s,2)+' s', ok(tot) ? (Math.abs(s-tot) < 0.05 ? 'good' : 'warn') : '']]; },
+  chart:c => { const st = c.t.p.filter(r=>ok(num(r.t))&&ok(num(r.p))); if (!st.length) return ''; const pts = []; let t0 = 0;
+    st.forEach(r => { pts.push([t0, num(r.p)], [t0+num(r.t), num(r.p)]); t0 += num(r.t); });
+    return xyChart({ title:'Hold pressure profile', xLabel:'Time (s)', yLabel:'bar', yZero:true, series:[{ pts, color:'var(--s2)', noDots:true }] }); } },
+{ id:'decompbefore', title:'Decompression Before Screwback', lvl:1, grp:'ws',
+  guide:{ purpose:'Pressure relief after hold, before recovery starts – reduces stress on the check ring and prevents melt being pushed into the hot runner / cavity.',
+    how:['Use a small distance – just enough to relieve pressure.'] },
+  fields:[N('dist','Distance','mm'), N('spd','Speed','mm/s'), T('obs','Observations')] },
+{ id:'demoulding', title:'De-Moulding', lvl:1, grp:'ws',
+  guide:{ purpose:'Safe and repeatable opening, ejection and part removal without marks or deformation.',
+    how:['Set mould opening/ejection speeds and positions. Check for ejector marks, sticking, deformation and drop/robot handling.'] },
+  fields:[N('open','Mould opening stroke','mm'), N('openSpd','Opening speed','mm/s'), N('ejStroke','Ejector stroke','mm'), N('ejSpd','Ejector speed','mm/s'), N('ejF','Ejector force','kN'), N('ejN','Ejector strokes','pcs'),
+    S('rem','Part removal',['','Robot','Free fall','Picker','Manual']), T('obs','Observations (marks, sticking, deformation)')] },
+{ id:'cooling', title:'Cooling Time', lvl:1, grp:'ws',
+  guide:{ purpose:'Shortest cooling time that gives stable dimensions and no deformation at ejection.',
+    how:['Start from the theoretical cooling time below.','Reduce cooling time in steps; measure critical dimensions / warpage.'],
+    suggestion:['Check that recovery finishes before cooling ends (see Back Pressure).'] },
+  fields:[N('s','Wall thickness','mm',{ref:['part','wall']}), N('alpha','Thermal diffusivity','mm²/s',{def:'0.09'}), N('tm','Melt temp','°C',{ref:['temps','melt']}), N('tw','Mould temp','°C'), N('te','Ejection temp','°C'), N('sel','Selected cooling time','s')],
+  tables:[{ k:'c', title:'Cooling time study', rows:6, cols:[C('t','Cooling time s','num'), C('dim','Critical dim. mm','num'), C('res','Result','select',{opts:RESULT}), C('note','Note')] }],
+  results:c => { const s = c.v('s'), a = c.v('alpha'), tm = c.v('tm'), tw = c.v('tw'), te = c.v('te'); const r = [];
+    if ([s,a,tm,tw,te].every(ok) && te > tw && tm > te) { const t = s*s/(Math.PI**2*a)*Math.log(8/Math.PI**2*(tm-tw)/(te-tw)); r.push(['Theoretical cooling time (from fill)', fmt(t,1)+' s','']); }
+    const okR = c.t.c.filter(x=>x.res==='OK'&&ok(num(x.t))).map(x=>num(x.t)); if (okR.length) r.push(['Shortest OK cooling time', fmt(Math.min(...okR),1)+' s','good']);
+    return r; },
+  note:'t = s²/(π²·α) · ln( 8/π² · (Tm–Tw)/(Te–Tw) ). Typical α: PP 0.07, ABS 0.10, PC 0.11, PA66 0.10 mm²/s.' },
+{ id:'clamp', title:'Clamp Force', lvl:1, grp:'ws',
+  guide:{ purpose:'Use the clamp force needed to avoid flash – not more. Excess clamp force closes vents and wears the tool.',
+    how:['Estimate required force from projected area × average cavity pressure.','Verify: reduce clamp force until flash appears, then set with margin above that point.'] },
+  fields:[N('area','Projected area per cavity','cm²',{ref:['part','area']}), N('cav','Cavities','pcs',{ref:['part','cav']}), N('runner','Runner projected area','cm²'),
+    N('pc','Average cavity pressure','bar',{def:'300'}), N('sf','Safety factor','–',{def:'1.2'}), N('set','Set clamp force','kN'), N('max','Machine max clamp force','kN',{ref:['machine','clamp']})],
+  tables:[{ k:'f', title:'Flash test', rows:5, cols:[C('f','Clamp force kN','num'), C('flash','Flash','select',{opts:YESNO}), C('note','Note')] }],
+  results:c => { const A = c.v('area')*(ok(c.v('cav'))?c.v('cav'):1)+(ok(c.v('runner'))?c.v('runner'):0), p = c.v('pc'), sf = ok(c.v('sf'))?c.v('sf'):1; const r = [];
+    if (ok(A) && ok(p)) { const req = A*p*0.01*sf; r.push(['Total projected area', fmt(A,1)+' cm²',''], ['Required clamp force', fmt(req,0)+' kN','']);
+      if (ok(c.v('max'))) r.push(['Required vs machine max', fmt(req/c.v('max')*100,0)+' %', req/c.v('max') <= 0.8 ? 'good' : req/c.v('max') <= 1 ? 'warn' : 'bad']); }
+    if (ok(c.v('set')) && ok(c.v('max'))) r.push(['Set vs machine max', fmt(c.v('set')/c.v('max')*100,0)+' %','']);
+    const fl = c.t.f.filter(x=>x.flash==='Yes'&&ok(num(x.f))).map(x=>num(x.f)); if (fl.length) r.push(['Highest force with flash', fmt(Math.max(...fl),0)+' kN','warn']);
+    return r; },
+  note:'F [kN] = A [cm²] × p [bar] × 0.01 × safety factor.' },
+{ id:'weight', title:'Weight Variation Study', lvl:1, grp:'ws', parent:true,
+  guide:{ purpose:'Verify shot-to-shot stability of the final process (weight as a proxy for consistency).',
+    how:['Run the process stable, then weigh consecutive shots (e.g. 30).','Optionally enter tolerance limits to calculate Cp / Cpk.'] },
+  fields:[N('lsl','Lower limit (LSL)','g'), N('usl','Upper limit (USL)','g'), F('what','Weighed','text',{unit:'part / shot'})],
+  tables:[{ k:'w', title:'Consecutive shots', rows:rowsOf('n',Array.from({length:30},(_,i)=>String(i+1))), cols:[C('n','Shot'), C('w','Weight g','num'), C('note','Note')] }],
+  results:c => { const a = c.t.w.map(r=>num(r.w)).filter(ok); if (a.length < 2) return []; const m = mean(a), s = sd(a), l = c.v('lsl'), u = c.v('usl'); const r = [
+    ['n', String(a.length),''], ['Mean', fmt(m,4)+' g',''], ['Std dev σ', fmt(s,4)+' g',''], ['Range', fmt(Math.max(...a)-Math.min(...a),4)+' g',''], ['Variation (σ/mean)', fmt(s/m*100,3)+' %', s/m*100 < 0.5 ? 'good' : 'warn']];
+    if (ok(l) && ok(u) && s > 0) { const cp = (u-l)/(6*s), cpk = Math.min(u-m, m-l)/(3*s); r.push(['Cp', fmt(cp,2), cp>=1.33?'good':'bad'], ['Cpk', fmt(cpk,2), cpk>=1.33?'good':cpk>=1?'warn':'bad']); }
+    return r; },
+  chart:c => { const a = c.t.w.map((r,i)=>[ok(num(r.n))?num(r.n):i+1, num(r.w)]).filter(p=>ok(p[1])); if (a.length < 2) return ''; const m = mean(a.map(p=>p[1]));
+    const series = [{ pts:a, color:'var(--s1)' }, { pts:[[a[0][0],m],[a[a.length-1][0],m]], color:'var(--muted)', noDots:true, dash:true }];
+    if (ok(c.v('lsl'))) series.push({ pts:[[a[0][0],c.v('lsl')],[a[a.length-1][0],c.v('lsl')]], color:'var(--bad)', noDots:true, dash:true });
+    if (ok(c.v('usl'))) series.push({ pts:[[a[0][0],c.v('usl')],[a[a.length-1][0],c.v('usl')]], color:'var(--bad)', noDots:true, dash:true });
+    return xyChart({ title:'Run chart', xLabel:'Shot', yLabel:'Weight g', series }); } },
+{ id:'gateshear', title:'Gate Shear Rate', lvl:1, grp:'ws',
+  guide:{ purpose:'Check that the shear rate in the gate is below the material’s limit (risk of degradation, splay, gate blush).',
+    how:['Volume per gate = part volume through that gate. Fill time from the Injection Time step.'],
+    caution:['If the shear rate is too high: lower injection speed (check viscosity curve) or enlarge the gate.'] },
+  fields:[S('type','Gate shape',['Round','Rectangular']), N('d','Gate diameter (round)','mm'), N('w','Gate width (rect.)','mm'), N('h','Gate thickness (rect.)','mm'),
+    N('vol','Volume per gate','cm³'), N('wt','…or part weight per gate','g',{ref:['part','wt']}), N('dens','Melt density','g/cm³',{ref:['material','dens']}), N('ft','Fill time','s',{ref:['injtime','ft']}), N('lim','Material max shear rate','1/s',{ref:['material','shearMax']})],
+  results:c => { let V = c.v('vol'); if (!ok(V) && ok(c.v('wt')) && ok(c.v('dens'))) V = c.v('wt')/c.v('dens'); const t = c.v('ft'); if (!ok(V) || !ok(t) || t <= 0) return [];
+    const Q = V*1000/t; let g = NaN;
+    if ((c.f.type||'Round') === 'Round') { const r = c.v('d')/2; g = 4*Q/(Math.PI*r**3); } else g = 6*Q/(c.v('w')*c.v('h')**2);
+    const lim = c.v('lim'); const r = [['Volume flow', fmt(Q,0)+' mm³/s',''], ['Gate shear rate', ok(g)?Math.round(g).toLocaleString('en-US')+' 1/s':'–', ok(lim)&&ok(g) ? (g<=lim*0.8?'good':g<=lim?'warn':'bad') : '']];
+    if (ok(lim) && ok(g)) r.push(['% of material limit', fmt(g/lim*100,0)+' %','']); return r; },
+  note:'Round: γ = 4Q/(π r³). Rectangular: γ = 6Q/(w h²). Q in mm³/s.' },
+{ id:'cycle', title:'Cycle Time Review', lvl:1, grp:'ws',
+  guide:{ purpose:'Break down the cycle and find where time can be saved without affecting quality.',
+    how:['Enter times from the machine cycle analysis.','Compare against quoted / target cycle time.'] },
+  fields:[N('target','Target / quoted cycle time','s'), N('actual','Measured cycle time','s')],
+  tables:[{ k:'c', title:'Cycle breakdown', rows:rowsOf('ph',['Mould close (incl. protection)','Clamp build-up','Injection (fill)','Hold','Cooling (after hold)','Mould open','Ejection / robot take-out','Other (cores, delays)']),
+    cols:[C('ph','Phase'), C('t','Time s','num'), CALC('pct','% of cycle',(r,i,rows)=>num(r.t)/rows.map(x=>num(x.t)).filter(ok).reduce((a,b)=>a+b,0)*100,1), C('note','Improvement idea')] }],
+  results:c => { const s = c.t.c.map(r=>num(r.t)).filter(ok).reduce((a,b)=>a+b,0); if (!s) return []; const tg = c.v('target'), ac = c.v('actual'); const r = [['Sum of phases', fmt(s,2)+' s','']];
+    if (ok(tg)) { const x = ok(ac)?ac:s; r.push(['vs target', (x-tg>=0?'+':'')+fmt(x-tg,2)+' s', x<=tg?'good':'bad']); }
+    if (ok(ac)) r.push(['Unaccounted time', fmt(ac-s,2)+' s','']); return r; },
+  chart:c => { const rows = c.t.c.filter(r=>ok(num(r.t))); if (!rows.length) return '';
+    return barChart({ title:'Cycle breakdown', yLabel:'s', labels:rows.map(r=>r.ph||''), values:rows.map(r=>num(r.t)), horizontal:true }); } },
+{ id:'window', title:'Process Window', lvl:1, grp:'ws',
+  guide:{ purpose:'Cosmetic process window study: shows the extent of capability of the mould to make cosmetically acceptable parts. The bigger the window, the better the chances of consistency.',
+    how:['Vary melt temperature (low / nominal / high) and hold pressure (low / nominal / high).','Record cosmetic result and weight for each combination.','The final process should be in the centre of the OK area.'],
+    caution:['When increasing the pressure, exercise caution to prevent mould damage.','Higher pressures can cause overpacking of the part.'],
+    suggestion:['Do not use pressures of over 5000 psi (≈345 bar) plastic pressure over the lowest OK pressure as the upper limit of the window.'] },
+  fields:[F('xName','X parameter','text',{def:'Hold pressure (bar)'}), F('yName','Y parameter','text',{def:'Melt temperature (°C)'})],
+  tables:[{ k:'w', title:'Window points', rows:rowsOf('pt',['1','2','3','4','5','6','7','8','9']),
+    cols:[C('pt','#'), C('x','X value','num'), C('y','Y value','num'), C('res','Result','select',{opts:RESULT}), C('w','Weight g','num'), C('note','Note')] }],
+  results:c => { const p = c.t.w.filter(r=>ok(num(r.x))&&ok(num(r.y))); if (!p.length) return []; const k = p.filter(r=>r.res==='OK');
+    const r = [['OK points', k.length+' / '+p.length, k.length===p.length?'good':k.length?'warn':'bad']];
+    if (k.length) { const xs = k.map(r=>num(r.x)), ys = k.map(r=>num(r.y)); r.push(['OK X range', fmt(Math.min(...xs),1)+' – '+fmt(Math.max(...xs),1),''], ['OK Y range', fmt(Math.min(...ys),1)+' – '+fmt(Math.max(...ys),1),''], ['Window centre', fmt((Math.min(...xs)+Math.max(...xs))/2,1)+' / '+fmt((Math.min(...ys)+Math.max(...ys))/2,1),'good']); }
+    return r; },
+  chart:c => { const p = c.t.w.filter(r=>ok(num(r.x))&&ok(num(r.y))); if (!p.length) return '';
+    return xyChart({ title:'Process window', xLabel:c.f.xName||'X', yLabel:c.f.yName||'Y', series:[{ pts:p.map(r=>[num(r.x),num(r.y)]), noLine:true, r:7, dotColors:p.map(r=>r.res==='OK'?'var(--good)':r.res?'var(--bad)':'var(--muted)'), labels:p.map(r=>r.res&&r.res!=='OK'?r.res:'') }] }); },
+  note:'Green = OK, red = NOK, grey = not evaluated.' },
+{ id:'wsnotes', title:'Notes', lvl:0, grp:'ws', fields:[T('final','Final process summary / conclusions'), T('actions','Open actions (tool changes, follow-ups)'), T('notes','Other notes')] },
+];
+
+/* Tree structure (nesting) */
+const TREE = [
+  ['details', ['part', ['tool', ['hotrunner','core','sequence']], ['machine', ['robot','mtc','equipment']], 'material', 'dryer', 'nozzle']],
+  'original',
+  ['worksheets', ['temps','startup','backpressure','decompression','viscosity','cavity','hrsettings','injtime','injprofile','pressuredrop','holdpressure','holdtime','holdprofile','decompbefore','demoulding','cooling','clamp','weight','gateshear','cycle','window','wsnotes']],
+  'infonotes', 'history', 'users'
+];
+const BY = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
+const ORDER = []; (function walk(n) { n.forEach(x => { if (Array.isArray(x)) { ORDER.push(x[0]); walk(x[1]); } else ORDER.push(x); }); })(TREE);
+const WS_ORDER = BY.worksheets && TREE[2][1];
+
+/* =====================================================================
+   State
+   ===================================================================== */
+const KEY = 'inkorning-current';
+let state, cur = 'details';
+const collapsed = new Set();
+function blank() { return { app:'mould-tool-trial', ver:1, created:new Date().toISOString(), d:{}, history:[] }; }
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.d) return s; } catch (e) {} return blank(); }
+let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }, 300); }
+function st(id) { // section state, created lazily with defaults
+  let s = state.d[id]; const def = BY[id];
+  if (!s) { s = state.d[id] = { f:{}, t:{}, ok:false, comment:'' }; (def.fields||[]).forEach(f => { if (f.def !== undefined) s.f[f.k] = f.def; }); }
+  (def.tables||[]).forEach(tb => { if (!s.t[tb.k]) { let rows = tb.rowsFn ? tb.rowsFn(mkctx(id, s)) : tb.rows; if (!Array.isArray(rows)) rows = Array.from({length:rows||3}, () => ({})); if (!rows.length) rows = Array.from({length:3}, () => ({})); s.t[tb.k] = rows.map(r => ({...r})); } });
+  return s;
+}
+function raw(sec, k) { const s = state.d[sec]; return s ? s.f[k] : undefined; }
+function mkctx(id, s) {
+  const def = BY[id]; const fdef = Object.fromEntries((def.fields||[]).map(f => [f.k, f]));
+  const c = { f:s.f, t:s.t, st, g:(sec,k) => num(raw(sec,k)),
+    v:k => { const n = num(s.f[k]); if (ok(n)) return n; const r = fdef[k] && fdef[k].ref; return r ? num(raw(r[0], r[1])) : NaN; } };
+  ['calc','gf'].forEach(fn => { if (def[fn]) c[fn] = () => def[fn](c); });
+  return c;
+}
+const ctx = id => mkctx(id, st(id));
+
+/* =====================================================================
+   Charts (inline SVG)
+   ===================================================================== */
+function ticks(lo, hi, n = 5) {
+  if (!(hi > lo)) { const d = Math.abs(lo) * 0.1 || 1; lo -= d; hi += d; }
+  const span = hi - lo, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0)), r = step0 / mag;
+  const step = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mag; const a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step;
+  const t = []; for (let v = a; v <= b + step / 2; v += step) t.push(+v.toPrecision(12)); return { lo:a, hi:b, t, step };
+}
+const tl = v => Math.abs(v) >= 10000 ? (v/1000)+'k' : String(+v.toPrecision(6));
+function xyChart({ title, xLabel, yLabel, series, vlines = [], xReverse = false, yZero = false }) {
+  const W = 600, H = 300, L = 58, R = 30, Tp = 26, B = 44, pw = W - L - R, ph = H - Tp - B;
+  const all = series.flatMap(s => s.pts); if (!all.length) return '';
+  let xs = all.map(p => p[0]).concat(vlines.map(v => v.x)), ys = all.map(p => p[1]); if (yZero) ys.push(0);
+  const X = ticks(Math.min(...xs), Math.max(...xs)), Y = ticks(Math.min(...ys), Math.max(...ys));
+  const sx = v => xReverse ? L + (X.hi - v) / (X.hi - X.lo) * pw : L + (v - X.lo) / (X.hi - X.lo) * pw;
+  const sy = v => Tp + (Y.hi - v) / (Y.hi - Y.lo) * ph;
+  let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><text class="ttl" x="${L}" y="16">${esc(title)}</text>`;
+  Y.t.forEach(v => { o += `<line class="gl" x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end">${tl(v)}</text>`; });
+  X.t.forEach(v => { o += `<line class="gl" y1="${Tp}" y2="${Tp+ph}" x1="${sx(v)}" x2="${sx(v)}"/><text x="${sx(v)}" y="${Tp+ph+16}" text-anchor="middle">${tl(v)}</text>`; });
+  o += `<line class="ax" x1="${L}" x2="${L}" y1="${Tp}" y2="${Tp+ph}"/><line class="ax" x1="${L}" x2="${W-R}" y1="${Tp+ph}" y2="${Tp+ph}"/>`;
+  o += `<text x="${L+pw/2}" y="${H-6}" text-anchor="middle">${esc(xLabel)}</text><text transform="translate(14 ${Tp+ph/2}) rotate(-90)" text-anchor="middle">${esc(yLabel)}</text>`;
+  vlines.forEach(v => { o += `<line x1="${sx(v.x)}" x2="${sx(v.x)}" y1="${Tp}" y2="${Tp+ph}" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${sx(v.x)+4}" y="${Tp+12}" style="fill:var(--warn)">${esc(v.label)}</text>`; });
+  series.forEach(s => {
+    if (!s.noLine && s.pts.length > 1) o += `<polyline fill="none" stroke="${s.color}" stroke-width="2" ${s.dash?'stroke-dasharray="6 4"':''} points="${s.pts.map(p => sx(p[0]).toFixed(1)+','+sy(p[1]).toFixed(1)).join(' ')}"/>`;
+    if (!s.noDots) s.pts.forEach((p, i) => { o += `<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="${s.r||4}" fill="${(s.dotColors&&s.dotColors[i])||s.color}" stroke="var(--panel)" stroke-width="1.5"/>`;
+      if (s.labels && s.labels[i]) o += `<text x="${sx(p[0])+6}" y="${sy(p[1])-7}">${esc(s.labels[i])}</text>`; });
+  });
+  return o + '</svg>';
+}
+function barChart({ title, yLabel, labels, values, ref, zoom = false, horizontal = false }) {
+  if (horizontal) {
+    const W = 600, rowH = 26, L = 200, R = 50, Tp = 26, H = Tp + labels.length * rowH + 10, pw = W - L - R, mx = Math.max(...values, 0) || 1;
+    let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><text class="ttl" x="8" y="16">${esc(title)}</text>`;
+    labels.forEach((l, i) => { const y = Tp + i * rowH, w = Math.max(0, values[i]) / mx * pw;
+      o += `<text x="${L-8}" y="${y+16}" text-anchor="end">${esc(l.length>30?l.slice(0,29)+'…':l)}</text><rect x="${L}" y="${y+4}" width="${w}" height="${rowH-10}" rx="2" fill="var(--s1)"/><text x="${L+w+5}" y="${y+16}">${fmt(values[i],2)} ${esc(yLabel)}</text>`; });
+    return o + '</svg>';
+  }
+  const W = 600, H = 300, L = 58, R = 16, Tp = 26, B = 56, pw = W - L - R, ph = H - Tp - B;
+  let vs = values.slice(); if (ref) vs.push(ref.y);
+  const Y = zoom ? ticks(Math.min(...vs), Math.max(...vs)) : ticks(0, Math.max(...vs, 0));
+  const sy = v => Tp + (Y.hi - v) / (Y.hi - Y.lo) * ph, bw = pw / labels.length;
+  let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><text class="ttl" x="${L}" y="16">${esc(title)}</text>`;
+  Y.t.forEach(v => { o += `<line class="gl" x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end">${tl(v)}</text>`; });
+  labels.forEach((l, i) => { const x = L + i * bw + bw * 0.18, w = bw * 0.64, y = sy(values[i]), base = sy(Y.lo);
+    o += `<rect x="${x}" y="${Math.min(y,base)}" width="${w}" height="${Math.abs(base-y)}" rx="2" fill="var(--s1)"/>`;
+    o += `<text x="${x+w/2}" y="${y-5}" text-anchor="middle">${fmt(values[i], zoom?3:0)}</text>`;
+    const lab = l.length > 16 ? l.slice(0,15)+'…' : l; o += `<text x="${x+w/2}" y="${Tp+ph+16}" text-anchor="middle">${esc(lab)}</text>`; });
+  o += `<line class="ax" x1="${L}" x2="${W-R}" y1="${Tp+ph}" y2="${Tp+ph}"/><text transform="translate(14 ${Tp+ph/2}) rotate(-90)" text-anchor="middle">${esc(yLabel)}</text>`;
+  if (ref && ok(ref.y)) o += `<line x1="${L}" x2="${W-R}" y1="${sy(ref.y)}" y2="${sy(ref.y)}" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W-R-4}" y="${sy(ref.y)-5}" text-anchor="end" style="fill:var(--bad)">${esc(ref.label)} ${fmt(ref.y,zoom?3:0)}</text>`;
+  return o + '</svg>';
+}
+
+/* =====================================================================
+   Rendering
+   ===================================================================== */
+function renderTree() {
+  const html = n => '<ul>' + n.map(x => {
+    const id = Array.isArray(x) ? x[0] : x, kids = Array.isArray(x) ? x[1] : null, s = BY[id], done = state.d[id] && state.d[id].ok;
+    const wsIdx = WS_ORDER.indexOf(id);
+    return `<li class="${kids && collapsed.has(id) ? 'closed' : ''}"><a data-go="${id}" class="${id===cur?'active':''}">`
+      + (kids ? `<span class="tg" data-tog="${id}">${collapsed.has(id)?'+':'−'}</span>` : '<span class="sp"></span>')
+      + (wsIdx >= 0 && s.lvl ? `<span class="num">${wsIdx+1}</span>` : '')
+      + `<span>${esc(s.title)}${s.isNew?'<span class="new">study</span>':''}</span>${done?'<span class="ok">✓</span>':''}</a>${kids ? html(kids) : ''}</li>`;
+  }).join('') + '</ul>';
+  $('#tree').innerHTML = html(TREE);
+  const countable = ORDER.filter(id => !BY[id].special), done = countable.filter(id => state.d[id] && state.d[id].ok).length;
+  $('#prog').innerHTML = `Progress: ${done} / ${countable.length} pages complete<div class="bar"><i style="width:${done/countable.length*100}%"></i></div>`;
+  const p = state.d.part && state.d.part.f, d = state.d.details && state.d.details.f;
+  $('#hdrSub').textContent = [d && d.trialId, p && p.partNo, p && p.partName].filter(Boolean).join(' · ');
+}
+
+function fieldHTML(f, val, c) {
+  let ph = ''; if (f.ref) { const r = raw(f.ref[0], f.ref[1]); if (r !== undefined && r !== '') ph = 'from ' + BY[f.ref[0]].title + ': ' + r; }
+  const unit = f.unit ? ` <span class="u">(${esc(f.unit)})</span>` : '';
+  let inp;
+  if (f.type === 'textarea') inp = `<textarea data-f="${f.k}" rows="${f.rows||3}">${esc(val)}</textarea>`;
+  else if (f.type === 'select') inp = `<select data-f="${f.k}">${f.opts.map(o => `<option ${o===(val??'')?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  else if (f.type === 'date') inp = `<input type="date" data-f="${f.k}" value="${esc(val)}">`;
+  else inp = `<input type="text" ${f.type==='num'?'inputmode="decimal"':''} data-f="${f.k}" value="${esc(val)}" placeholder="${esc(ph)}">`;
+  return `<div class="fld${f.wide?' wide':''}"><label>${esc(f.label)}${unit}</label>${inp}${f.hint?`<div class="note">${esc(f.hint)}</div>`:''}</div>`;
+}
+function cellHTML(tb, col, r, i, c, rows) {
+  if (col.calc) return `<td class="calc" data-calc="${tb.k}:${i}:${col.k}">${calcCell(tb, col, r, i, c, rows)}</td>`;
+  const v = r[col.k] ?? '', a = `data-t="${tb.k}" data-r="${i}" data-c="${col.k}"`;
+  if (col.type === 'check') return `<td style="text-align:center"><input type="checkbox" ${a} ${v?'checked':''}></td>`;
+  if (col.type === 'select') return `<td><select ${a}>${col.opts.map(o => `<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></td>`;
+  return `<td><input type="text" ${col.type==='num'?'inputmode="decimal"':''} ${a} value="${esc(v)}"></td>`;
+}
+function calcCell(tb, col, r, i, c, rows) { try { return fmt(col.calc(r, i, rows, c), col.d); } catch (e) { return '–'; } }
+function tableHTML(tb, s, c) {
+  const rows = s.t[tb.k];
+  return `<div class="card"><h3>${esc(tb.title)}</h3><div class="tblwrap"><table class="dt"><thead><tr>${tb.cols.map(col => `<th>${esc(col.label)}</th>`).join('')}<th></th></tr></thead><tbody>`
+    + rows.map((r, i) => `<tr>${tb.cols.map(col => cellHTML(tb, col, r, i, c, rows)).join('')}<td class="del"><button data-del="${tb.k}:${i}" title="Remove row">×</button></td></tr>`).join('')
+    + `</tbody></table></div><button class="addrow" data-add="${tb.k}">+ Add row</button></div>`;
+}
+function guideHTML(g) {
+  if (!g) return '';
+  const list = (h, cls, a) => a && a.length ? `<h4 class="${cls}">${h}</h4><ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  return `<details class="guide" open><summary>Guide</summary>${g.purpose?`<h4>Purpose</h4><p>${esc(g.purpose)}</p>`:''}${list('How to','',g.how)}${list('Caution','c',g.caution)}${list('Suggestion','s',g.suggestion)}</details>`;
+}
+function resultsHTML(def, c) {
+  let res = []; try { res = def.results ? def.results(c) : []; } catch (e) { res = []; }
+  return res.length ? '<div class="results">' + res.map(([l, v, k]) => `<div class="res ${k||''}"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div></div>`).join('') + '</div>' : '<div class="note">Results appear here when data is entered.</div>';
+}
+function chartHTML(def, c) { try { return def.chart ? def.chart(c) : ''; } catch (e) { return ''; } }
+function overviewHTML() {
+  return '<div class="overview">' + WS_ORDER.map((id, i) => { const s = BY[id], d = state.d[id] && state.d[id].ok;
+    return `<a data-go="${id}" class="${d?'ok':''}"><b>${i+1}.</b> ${esc(s.title)}${s.isNew?' <span class="new" style="font-size:10px">study</span>':''}${d?' ✓':''}</a>`; }).join('') + '</div>';
+}
+function render() {
+  const def = BY[cur], s = st(cur), c = mkctx(cur, s);
+  const parentPath = []; (function find(n, path) { for (const x of n) { const id = Array.isArray(x) ? x[0] : x; if (id === cur) { parentPath.push(...path); return true; } if (Array.isArray(x) && find(x[1], [...path, id])) return true; } return false; })(TREE, []);
+  const wsIdx = WS_ORDER.indexOf(cur);
+  let h = `<div class="crumb">${parentPath.map(p => esc(BY[p].title)).join(' › ') || '&nbsp;'}</div><h2>${wsIdx>=0&&def.lvl?`${wsIdx+1}. `:''}${esc(def.title)}</h2>`;
+  h += guideHTML(def.guide);
+  if (def.special === 'history') {
+    h += `<div class="card"><h3>History</h3>${state.history.length ? '<ul class="hist">' + state.history.slice().reverse().map(x => `<li><time>${esc(new Date(x.at).toLocaleString())}</time>${esc(x.what)}</li>`).join('') + '</ul>' : '<div class="note">No events yet. Saves, opens and new trials are logged here.</div>'}
+      <div class="fld" style="margin-top:12px"><label>Add history note</label><input type="text" id="histIn" placeholder="e.g. Tool modified – gate opened to 1.2 mm"></div><button class="addrow" id="histAdd">+ Add note</button></div>`;
+  } else {
+    if (def.special === 'overview') h += `<div class="card"><h3>Process steps</h3>${overviewHTML()}</div>`;
+    if (def.fields && def.fields.length) h += `<div class="card"><div class="fields">${def.fields.map(f => fieldHTML(f, s.f[f.k], c)).join('')}</div></div>`;
+    (def.tables||[]).forEach(tb => h += tableHTML(tb, s, c));
+    if (def.results || def.chart) h += `<div class="card"><h3>Results</h3><div id="res">${resultsHTML(def, c)}</div><div class="chart" id="chart" style="margin-top:10px">${chartHTML(def, c)}</div>${def.note?`<p class="note">${esc(def.note)}</p>`:''}</div>`;
+    if (def.special !== 'overview') {
+      h += `<div class="card"><div class="fld wide"><label>Comment</label><textarea data-comment rows="2">${esc(s.comment)}</textarea></div>
+        <div class="done" style="margin-top:10px"><label class="chk ${s.ok?'on':''}"><input type="checkbox" data-ok ${s.ok?'checked':''}> ${def.grp==='ws'?'Step accepted':'Page complete'}</label>${s.okAt?`<span class="note" style="margin:0">${esc(s.okAt)}</span>`:''}</div></div>`;
+    }
+  }
+  const i = ORDER.indexOf(cur), prev = ORDER[i-1], next = ORDER[i+1];
+  h += `<div class="nav">${prev?`<button data-go="${prev}">‹ ${esc(BY[prev].title)}</button>`:'<span></span>'}${next?`<button class="primary" data-go="${next}">${esc(BY[next].title)} ›</button>`:''}</div>`;
+  $('#main').innerHTML = h;
+  renderTree();
+}
+function updateDerived() {
+  const def = BY[cur], s = st(cur), c = mkctx(cur, s);
+  (def.tables||[]).forEach(tb => tb.cols.filter(col => col.calc).forEach(col => s.t[tb.k].forEach((r, i) => {
+    const el = document.querySelector(`[data-calc="${tb.k}:${i}:${col.k}"]`); if (el) el.textContent = calcCell(tb, col, r, i, c, s.t[tb.k]); })));
+  const r = $('#res'); if (r) r.innerHTML = resultsHTML(def, c);
+  const ch = $('#chart'); if (ch) ch.innerHTML = chartHTML(def, c);
+  renderTree();
+}
+function go(id) { if (!BY[id]) return; cur = id; try { localStorage.setItem(KEY+'-page', id); } catch (e) {} document.body.classList.remove('menu'); render(); window.scrollTo(0, 0); }
+function log(what) { state.history.push({ at:new Date().toISOString(), what }); save(); }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
+
+/* =====================================================================
+   Events
+   ===================================================================== */
+$('#main').addEventListener('input', e => {
+  const el = e.target, s = st(cur), val = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.dataset.f) s.f[el.dataset.f] = val;
+  else if (el.dataset.t) s.t[el.dataset.t][+el.dataset.r][el.dataset.c] = val;
+  else if (el.hasAttribute('data-comment')) s.comment = val;
+  else if (el.hasAttribute('data-ok')) { s.ok = val; s.okAt = val ? 'Completed ' + new Date().toLocaleString() : ''; el.closest('label').classList.toggle('on', val); }
+  else return;
+  save(); updateDerived();
+});
+document.addEventListener('click', e => {
+  const tog = e.target.closest('[data-tog]'); if (tog) { e.preventDefault(); e.stopPropagation(); const id = tog.dataset.tog; collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id); renderTree(); return; }
+  const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
+  const add = e.target.closest('[data-add]'); if (add) { st(cur).t[add.dataset.add].push({}); save(); render(); return; }
+  const del = e.target.closest('[data-del]'); if (del) { const [k, i] = del.dataset.del.split(':'); st(cur).t[k].splice(+i, 1); save(); render(); return; }
+  if (e.target.id === 'histAdd') { const v = $('#histIn').value.trim(); if (v) { log('Note: ' + v); render(); } }
+});
+$('#menuBtn').onclick = () => document.body.classList.toggle('menu');
+$('#scrim').onclick = () => document.body.classList.remove('menu');
+
+function fileName(ext) {
+  const p = (state.d.part && state.d.part.f) || {}, d = (state.d.details && state.d.details.f) || {};
+  const base = ['trial', d.trialId, p.partNo, d.date || today()].filter(Boolean).join('_').replace(/[^\w.-]+/g, '-');
+  return base + '.' + ext;
+}
+function download(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+$('#btnSave').onclick = () => { log('Saved as JSON'); state.saved = new Date().toISOString(); download(fileName('json'), JSON.stringify(state, null, 2), 'application/json'); toast('Saved ' + fileName('json')); if (BY[cur].special === 'history') render(); };
+$('#btnOpen').onclick = () => $('#fileIn').click();
+$('#fileIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { try { const s = JSON.parse(rd.result); if (!s || typeof s.d !== 'object') throw new Error('Not a trial file');
+      s.history = Array.isArray(s.history) ? s.history : []; state = s; log('Opened from file ' + f.name); save(); go('details'); toast('Opened ' + f.name);
+    } catch (err) { alert('Could not open file: ' + err.message); } e.target.value = ''; };
+  rd.readAsText(f); };
+$('#btnNew').onclick = () => { if (!confirm('Start a new empty trial? Unsaved data in the current trial will be lost (save JSON first).')) return; state = blank(); log('New trial created'); save(); go('details'); };
+
+/* CSV export (semicolon separated, decimal comma – opens directly in Excel with Swedish/European settings) */
+function csvCell(v) { let s = String(v ?? ''); if (/^-?\d+(\.\d+)?$/.test(s)) s = s.replace('.', ','); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+$('#btnCsv').onclick = () => {
+  const L = []; const line = a => L.push(a.map(csvCell).join(';'));
+  line(['Mould Tool Trial export', new Date().toLocaleString()]); L.push('');
+  ORDER.forEach(id => { const def = BY[id]; if (def.special === 'history' || !state.d[id]) return; const s = st(id), c = mkctx(id, s);
+    const fs = (def.fields||[]).filter(f => s.f[f.k] !== undefined && s.f[f.k] !== ''); let res = []; try { res = def.results ? def.results(c) : []; } catch (e) {}
+    const tbs = (def.tables||[]).filter(tb => s.t[tb.k].some(r => tb.cols.some(col => !col.calc && col.k !== tb.cols[0].k && r[col.k] !== undefined && r[col.k] !== '' && r[col.k] !== false)));
+    if (!fs.length && !tbs.length && !s.comment && !s.ok) return;
+    line(['### ' + def.title, s.ok ? (def.grp === 'ws' ? 'Accepted' : 'Complete') : '']);
+    fs.forEach(f => line([f.label + (f.unit ? ' (' + f.unit + ')' : ''), s.f[f.k]]));
+    tbs.forEach(tb => { line([]); line(['Table: ' + tb.title]); line(tb.cols.map(col => col.label));
+      s.t[tb.k].forEach((r, i) => line(tb.cols.map(col => col.calc ? (v => ok(v) ? v.toFixed(col.d) : '')((() => { try { return col.calc(r, i, s.t[tb.k], c); } catch (e) { return NaN; } })()) : col.type === 'check' ? (r[col.k] ? 'X' : '') : r[col.k]))); });
+    if (res.length) { line([]); line(['Results']); res.forEach(x => line([x[0], x[1]])); }
+    if (s.comment) line(['Comment', s.comment]);
+    L.push('');
+  });
+  download(fileName('csv'), '﻿' + L.join('\r\n'), 'text/csv;charset=utf-8'); toast('CSV exported');
+};
+
+/* Print report */
+function buildReport() {
+  const p = (state.d.part && state.d.part.f) || {}, d = (state.d.details && state.d.details.f) || {};
+  let h = `<h1>Mould Tool Trial – ${esc([p.partNo, p.partName].filter(Boolean).join(' '))}</h1><div class="meta">${esc([d.trialId && 'Trial ' + d.trialId, d.trialType, d.date, d.engineer && 'Engineer: ' + d.engineer, d.status && 'Status: ' + d.status, 'Printed ' + new Date().toLocaleString()].filter(Boolean).join(' · '))}</div>`;
+  ORDER.forEach(id => { const def = BY[id]; if (def.special || !state.d[id]) return; const s = st(id), c = mkctx(id, s);
+    const fs = (def.fields||[]).filter(f => s.f[f.k] !== undefined && s.f[f.k] !== '');
+    const tbs = (def.tables||[]).map(tb => ({ tb, rows: s.t[tb.k].map((r, i) => ({ r, i })).filter(({ r }) => tb.cols.some(col => !col.calc && col.k !== tb.cols[0].k && r[col.k] !== undefined && r[col.k] !== '' && r[col.k] !== false)) })).filter(x => x.rows.length);
+    let res = []; try { res = def.results ? def.results(c) : []; } catch (e) {}
+    if (!fs.length && !tbs.length && !s.comment && !s.ok) return;
+    const wsIdx = WS_ORDER.indexOf(id);
+    h += `<section><h2>${wsIdx>=0&&def.lvl?(wsIdx+1)+'. ':''}${esc(def.title)} <span class="status">${s.ok ? (def.grp==='ws' ? '✓ Accepted' : '✓ Complete') : ''}</span></h2>`;
+    if (fs.length) h += '<div class="kv">' + fs.map(f => `<div><b>${esc(f.label)}${f.unit?' ('+esc(f.unit)+')':''}:</b>${esc(s.f[f.k])}</div>`).join('') + '</div>';
+    tbs.forEach(({ tb, rows }) => { h += `<table><thead><tr>${tb.cols.map(col => `<th>${esc(col.label)}</th>`).join('')}</tr></thead><tbody>` + rows.map(({ r, i }) => '<tr>' + tb.cols.map(col => `<td>${col.calc ? calcCell(tb, col, r, i, c, s.t[tb.k]) : col.type === 'check' ? (r[col.k] ? '✓' : '') : esc(r[col.k])}</td>`).join('') + '</tr>').join('') + '</tbody></table>'; });
+    if (res.length) h += '<div class="results">' + res.map(([l, v, k]) => `<div class="res ${k||''}"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div></div>`).join('') + '</div>';
+    const ch = chartHTML(def, c); if (ch) h += `<div class="chart">${ch}</div>`;
+    if (s.comment) h += `<p><b>Comment:</b> ${esc(s.comment)}</p>`;
+    h += '</section>'; });
+  if (state.history.length) h += '<section><h2>History</h2><table><tbody>' + state.history.map(x => `<tr><td>${esc(new Date(x.at).toLocaleString())}</td><td>${esc(x.what)}</td></tr>`).join('') + '</tbody></table></section>';
+  $('#report').innerHTML = h;
+}
+$('#btnPrint').onclick = () => { buildReport(); window.print(); };
+window.addEventListener('beforeprint', buildReport);
+
+/* Init */
+state = load();
+if (!state.history.length) log('Trial started');
+try { const pg = localStorage.getItem(KEY+'-page'); if (pg && BY[pg]) cur = pg; } catch (e) {}
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
