@@ -1,5 +1,5 @@
-const CACHE_NAME = 'handboll-stat-v3.0';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'handboll-stat-v4.0';
+const ASSETS = ['./', './index.html', './v3.html', './v4.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
