@@ -291,14 +291,9 @@ button.selected{background:var(--accent-bg);border-color:var(--accent);color:var
 
 <script>
 const STORAGE_KEY = 'handboll_stat_v4';
-const HISTORY_KEY = 'handboll_stat_history_v4';
-// Första gången v4 startas: kopiera över matchhistorik från v3 (v3:s data lämnas orörd)
-try{
-  if(localStorage.getItem(HISTORY_KEY)===null){
-    const old = localStorage.getItem('handboll_stat_history_v1');
-    if(old!==null) localStorage.setItem(HISTORY_KEY, old);
-  }
-}catch(e){}
+// Matchhistoriken delas med v3 – samma nyckel. Ändra inte formatet på sparade matcher
+// utan att v3 fortfarande kan läsa dem.
+const HISTORY_KEY = 'handboll_stat_history_v1';
 const state = {mode:'keeper', keeper:1, opponent:'', matchdate:'', matchtyp:'', halvlek:1, keeperNames:{1:'',2:'',3:''}, roster:new Array(15).fill(''), techPlayer:null, sel:{side:null,zone:null,target:null,outcome:null,player:null}, log:[]};
 const extraTypes = ['Felpass','Övrigt fel','Utvisning'];
 const zones = ['9m','7-8m','Genombrott zon 3','Genombrott utsida 2','Linje','Kant','Kontring','Straff','Tomt mål'];
