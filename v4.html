@@ -79,6 +79,7 @@ button.selected{background:var(--accent-bg);border-color:var(--accent);color:var
 .typegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .typegrid button{font-size:12px;padding:8px 2px}
 .goal-input{max-width:380px;margin:0 auto}
+.court-under{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
 .outcome-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .ob{font-size:16px;font-weight:700;min-height:56px;color:#fff;border:none}
 .ob-mal{background:var(--mal)} .ob-radd{background:var(--radd)} .ob-miss{background:var(--miss)}
@@ -88,7 +89,7 @@ button.selected{background:var(--accent-bg);border-color:var(--accent);color:var
 .goalframe button{min-height:58px;font-size:12px;color:var(--text2)}
 .goalframe button.selected,.lobb.selected{color:var(--accent);font-weight:600}
 .selline{font-size:12px;color:var(--text2);margin:8px 0 0;text-align:center;min-height:16px}
-.lastreg{display:none;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 14px;padding:10px 12px;border-radius:10px;background:var(--good-bg);color:var(--good-fg);font-size:13px}
+.lastreg{display:none;align-items:center;justify-content:space-between;gap:8px;position:fixed;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));z-index:50;max-width:520px;margin:0 auto;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:10px 12px;border-radius:10px;background:var(--good-bg);color:var(--good-fg);font-size:13px}
 .lastreg button{min-height:30px;padding:4px 12px;font-size:12px;width:auto}
 .rep-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
 .rep-kpis div{background:var(--bg);border-radius:8px;padding:8px}
@@ -188,10 +189,24 @@ button.selected{background:var(--accent-bg);border-color:var(--accent);color:var
   </div>
 </div>
 
-<p class="section">1 · Varifrån kommer avslutet</p>
-<svg id="court-input" class="court" viewBox="0 0 300 200" aria-label="Välj zon"></svg>
+<p class="section">Var i målet · varifrån · resultat</p>
+<div class="goal-input">
+  <div class="outcome-row">
+    <button class="ob ob-mal" data-o="Mål">Mål</button>
+    <button class="ob ob-radd" data-o="Räddning">Räddning</button>
+    <button class="ob ob-miss" data-o="Miss">Miss</button>
+  </div>
+  <button class="lobb" data-t="Lobb">Lobb</button>
+  <div class="goalframe" id="goal-input">
+    <button data-t="Vänster uppe">V uppe</button><button data-t="Mitt uppe">M uppe</button><button data-t="Höger uppe">H uppe</button>
+    <button data-t="Vänster mitten">V mitt</button><button data-t="Mitt mitten">M mitt</button><button data-t="Höger mitten">H mitt</button>
+    <button data-t="Vänster nere">V nere</button><button data-t="Mitt nere">M nere</button><button data-t="Höger nere">H nere</button>
+  </div>
+</div>
+<svg id="court-input" class="court court-under" viewBox="0 0 300 200" aria-label="Välj zon"></svg>
+<p class="selline" id="selline"></p>
 
-<p class="section">2 · Avslutstyp <span style="text-transform:none;letter-spacing:0;color:var(--text3)">(valfritt)</span></p>
+<p class="section">Avslutstyp <span style="text-transform:none;letter-spacing:0;color:var(--text3)">(valfritt)</span></p>
 <div class="grp typegrid" id="grp-type">
   <button data-v="9m">9m</button>
   <button data-v="Genombrott">Genom&shy;brott</button>
@@ -207,22 +222,7 @@ button.selected{background:var(--accent-bg);border-color:var(--accent);color:var
   <p class="muted" style="margin:-4px 0 14px" id="no-roster-note">Inga spelare inskrivna än – lägg till dem på Info-fliken om du vill koppla skott till namn.</p>
 </div>
 
-<p class="section">3 · Var i målet, sedan resultat</p>
-<div class="goal-input">
-  <div class="outcome-row">
-    <button class="ob ob-mal" data-o="Mål">Mål</button>
-    <button class="ob ob-radd" data-o="Räddning">Räddning</button>
-    <button class="ob ob-miss" data-o="Miss">Miss</button>
-  </div>
-  <button class="lobb" data-t="Lobb">Lobb</button>
-  <div class="goalframe" id="goal-input">
-    <button data-t="Vänster uppe">V uppe</button><button data-t="Mitt uppe">M uppe</button><button data-t="Höger uppe">H uppe</button>
-    <button data-t="Vänster mitten">V mitt</button><button data-t="Mitt mitten">M mitt</button><button data-t="Höger mitten">H mitt</button>
-    <button data-t="Vänster nere">V nere</button><button data-t="Mitt nere">M nere</button><button data-t="Höger nere">H nere</button>
-  </div>
-  <p class="selline" id="selline"></p>
-</div>
-<p class="muted">Målet är sett från skytten. Ett tryck på Mål, Räddning eller Miss registrerar avslutet direkt – zon, typ och placering är valfria.</p>
+<p class="muted">Målet är sett från skytten. Välj zon, placering och typ i valfri ordning – ett tryck på Mål, Räddning eller Miss registrerar avslutet direkt. Allt utom resultatet är valfritt.</p>
 <div class="lastreg" id="lastreg"><span id="lastreg-text"></span><button id="lastreg-undo">Ångra</button></div>
 
 
@@ -728,7 +728,7 @@ function registerShot(outcome){
   document.getElementById('lastreg-text').textContent = '✓ '+[outcome, area, type?typeLabel(type):null, ev.target?TARGET_SHORT[ev.target]:null, ev.spelare].filter(Boolean).join(' · ');
   lr.style.display = 'flex';
   clearTimeout(window._lastRegTimer);
-  window._lastRegTimer = setTimeout(()=>{ lr.style.display='none'; }, 6000);
+  window._lastRegTimer = setTimeout(()=>{ lr.style.display='none'; }, 4000);
 }
 document.querySelectorAll('.outcome-row .ob').forEach(b=>{ b.onclick = ()=>registerShot(b.dataset.o); });
 document.getElementById('lastreg-undo').onclick = ()=>{
