@@ -97,7 +97,7 @@ button.selected{background:var(--accent-bg);border-color:var(--accent);color:var
 .rep-kpis span{font-size:10px;color:var(--text2)}
 .rep-h{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:0.03em;margin:14px 0 6px}
 .rep-h i{font-style:normal;text-transform:none;letter-spacing:0;color:var(--text3)}
-.rep-goal{max-width:340px;margin:0 auto}
+.rep-goal{max-width:380px;margin:0 auto}
 .rep-goal .goalframe{border-width:5px}
 .rep-cell{border-radius:6px;padding:8px 2px;text-align:center;line-height:1.2;min-height:54px;display:flex;flex-direction:column;justify-content:center}
 .rep-cell b{font-size:16px} .rep-cell span{font-size:11px}
@@ -268,11 +268,6 @@ button.selected{background:var(--accent-bg);border-color:var(--accent);color:var
 <div id="history-view" style="display:none">
   <div class="card" id="histfilter-row" style="display:flex;flex-wrap:wrap;gap:8px"></div>
   <div class="card">
-    <p class="section" style="margin-top:0">Säsongsrapport</p>
-    <div class="repsel" id="season-report-sel"></div>
-    <div id="season-report"></div>
-  </div>
-  <div class="card">
     <p class="section" style="margin-top:0">Säsongsstatistik per målvakt</p>
     <div id="season-keepers"></div>
   </div>
@@ -403,6 +398,103 @@ function archiveCurrentMatch(){
   saveHistoryArr(history);
 }
 
+// --- Historikens matchdetaljer: samma som v3 ---
+const zones = ['9m','7-8m','Genombrott zon 3','Genombrott utsida 2','Linje','Kant','Kontring','Straff','Tomt mål'];
+const sides = ['Vänster','Mitt','Höger'];
+const targetRows = [
+  {level:'Uppe', cols:['Vänster uppe','Mitt uppe','Höger uppe']},
+  {level:'Mitten', cols:['Vänster mitten','Mitt mitten','Höger mitten']},
+  {level:'Nere', cols:['Vänster nere','Mitt nere','Höger nere']}
+];
+
+function cellHTML(sub, useKind){
+  const sm = sub.filter(e=>e.outcome==='Mål').length;
+  const sr = sub.filter(e=>e.outcome==='Räddning').length;
+  const sms = sub.filter(e=>e.outcome==='Miss').length;
+  const total = sm+sr+sms;
+  const v = useKind==='save' ? savePct(sm,sr) : shotPct(sm,sr,sms);
+  const c = tierColors(v);
+  const countLine = total>0 ? '<div style="font-size:9px;font-weight:400;opacity:0.85">'+total+' skott</div>' : '';
+  return '<div class="heatcell" style="background:'+c.bg+';color:'+c.fg+';font-size:11px;line-height:1.25">'+fmtPct(v)+countLine+'</div>';
+}
+
+function targetBlockHTML(subset, useKind){
+  const withTarget = subset.filter(e=>e.target);
+  if(withTarget.length === 0) return '';
+  let html = '<p style="font-size:12px;color:var(--text2);margin:10px 0 4px">Målplacering (var i målet avslutet gick)</p>';
+  html += '<div class="heatrow" style="align-items:stretch"><div></div><div style="text-align:center;font-size:10px;color:var(--text2)">V</div><div style="text-align:center;font-size:10px;color:var(--text2)">M</div><div style="text-align:center;font-size:10px;color:var(--text2)">H</div></div>';
+  targetRows.forEach(row=>{
+    html += '<div class="heatrow" style="align-items:stretch"><div style="font-size:11px;color:var(--text2);display:flex;align-items:center">'+row.level+'</div>';
+    row.cols.forEach(t=>{
+      html += cellHTML(subset.filter(e=>e.target===t), useKind);
+    });
+    html += '</div>';
+  });
+  const lobbSub = subset.filter(e=>e.target==='Lobb');
+  if(lobbSub.length > 0){
+    html += '<div class="heatrow" style="align-items:stretch;margin-top:2px"><div style="font-size:11px;color:var(--text2);display:flex;align-items:center">Lobb</div><div style="grid-column: span 3">'+cellHTML(lobbSub, useKind)+'</div></div>';
+  }
+  return html;
+}
+
+function positionDetailBlockHTML(subset, useKind){
+  const zonesInSubset = [...new Set(subset.map(e=>e.zone).filter(Boolean))];
+  const zonesToShow = [...new Set([...zones, ...zonesInSubset])];
+  let html = '';
+  zonesToShow.forEach(z=>{
+    const zoneSub = subset.filter(e=>e.zone===z);
+    if(zoneSub.length === 0) return;
+    const zm = zoneSub.filter(e=>e.outcome==='Mål').length;
+    const zr = zoneSub.filter(e=>e.outcome==='Räddning').length;
+    const zms = zoneSub.filter(e=>e.outcome==='Miss').length;
+    const zpct = useKind==='save' ? savePct(zm,zr) : shotPct(zm,zr,zms);
+    html += '<p style="font-weight:600;font-size:13px;margin:14px 0 2px">'+z+' <span style="font-weight:400;color:var(--text2);font-size:12px">— '+zm+'/'+zr+'/'+zms+' · '+fmtPct(zpct)+'</span></p>';
+    html += '<div class="heatrow" style="align-items:stretch"><div></div><div style="text-align:center;font-size:10px;color:var(--text2)">Uppe</div><div style="text-align:center;font-size:10px;color:var(--text2)">Mitten</div><div style="text-align:center;font-size:10px;color:var(--text2)">Nere</div></div>';
+    sides.forEach(s=>{
+      html += '<div class="heatrow" style="align-items:stretch"><div style="font-size:11px;color:var(--text2);display:flex;align-items:center">'+s+'</div>';
+      ['uppe','mitten','nere'].forEach(lvl=>{
+        html += cellHTML(zoneSub.filter(e=>e.target===(s+' '+lvl)), useKind);
+      });
+      html += '</div>';
+    });
+    const lobbSub = zoneSub.filter(e=>e.target==='Lobb');
+    if(lobbSub.length > 0){
+      html += '<div class="heatrow" style="align-items:stretch;margin-top:2px"><div style="font-size:11px;color:var(--text2);display:flex;align-items:center">Lobb</div><div style="grid-column: span 3">'+cellHTML(lobbSub, useKind)+'</div></div>';
+    }
+  });
+  if(html === '') return '';
+  return html;
+}
+
+function statBlockHTML(title, subset, useKind){
+  const mal = subset.filter(e=>e.outcome==='Mål').length;
+  const radd = subset.filter(e=>e.outcome==='Räddning').length;
+  const miss = subset.filter(e=>e.outcome==='Miss').length;
+  const pct = useKind==='save' ? savePct(mal,radd) : shotPct(mal,radd,miss);
+  let html = '<div style="margin-bottom:16px">';
+  html += '<p style="font-weight:600;margin:0 0 4px">'+title+'</p>';
+  html += '<p style="font-size:13px;color:var(--text2);margin:0 0 8px">Mål/Räddn/Miss: '+mal+' / '+radd+' / '+miss+' · '+(useKind==='save'?'Räddn.%':'Skott%')+' <b style="color:var(--text)">'+fmtPct(pct)+'</b></p>';
+  if(useKind==='save'){ html += '</div>'; return html; } // målvakter: bara sammanfattning i historiken
+  const zonesInSubset = [...new Set(subset.map(e=>e.zone).filter(Boolean))];
+  const zonesToShow = [...new Set([...zones, ...zonesInSubset])];
+  html += '<p style="font-size:12px;color:var(--text2);margin:0 0 4px">Skottposition (varifrån skottet går)</p>';
+  html += '<div class="heatrow" style="align-items:stretch"><div></div><div style="text-align:center;font-size:10px;color:var(--text2)">V</div><div style="text-align:center;font-size:10px;color:var(--text2)">M</div><div style="text-align:center;font-size:10px;color:var(--text2)">H</div></div>';
+  zonesToShow.forEach(z=>{
+    html += '<div class="heatrow" style="align-items:stretch"><div style="font-size:11px;color:var(--text2);display:flex;align-items:center">'+z+'</div>';
+    sides.forEach(s=>{
+      html += cellHTML(subset.filter(e=>e.zone===z && e.side===s), useKind);
+    });
+    html += '</div>';
+  });
+  html += targetBlockHTML(subset, useKind);
+  const detailHtml = positionDetailBlockHTML(subset, useKind);
+  if(detailHtml){
+    html += '<p style="font-size:12px;color:var(--text2);margin:14px 0 4px;font-weight:600">Position × målplacering (detaljerat)</p>'+detailHtml;
+  }
+  html += '</div>';
+  return html;
+}
+
 function extrasBlockHTML(subset){
   if(subset.length === 0) return '';
   let html = '<div style="margin-bottom:16px">';
@@ -435,32 +527,26 @@ function extrasBlockHTML(subset){
   return html;
 }
 
-function renderMatchDetailInto(el, m){
+function renderMatchDetail(m){
   const shots = m.log.filter(e=>e.kind==='shot');
   const sc = computeScore(m.log);
   const keeperIdsUsed = [...new Set(shots.filter(e=>e.mode==='keeper').map(e=>e.keeper))];
-  el.innerHTML = '<p style="font-size:22px;font-weight:700;margin:0 0 4px;text-align:center">'+sc.us+' – '+sc.them+'</p>'+
-    '<p class="muted" style="text-align:center;margin:0 0 8px">Vårt lag – '+esc(m.opponent || 'Motstånd')+'</p>';
-  const sections = [];
-  const attackSubset = shots.filter(e=>e.mode==='attack');
-  if(attackSubset.length) sections.push(['Anfall', attackSubset, 'shot']);
+  let html = '<p style="font-size:22px;font-weight:700;margin:0 0 4px;text-align:center">'+sc.us+' – '+sc.them+'</p>';
+  html += '<p class="muted" style="text-align:center;margin:0 0 16px">Vårt lag – '+(m.opponent || 'Motstånd')+'</p>';
   keeperIdsUsed.forEach(k=>{
     const name = (m.keeperNames && m.keeperNames[k]) ? m.keeperNames[k] : ('MV '+k);
-    sections.push([name, shots.filter(e=>e.mode==='keeper' && e.keeper===k), 'save']);
+    const subset = shots.filter(e=>e.mode==='keeper' && e.keeper===k);
+    html += statBlockHTML(name, subset, 'save');
   });
-  sections.forEach(([title, sub, kind])=>{
-    const h = document.createElement('p');
-    h.style.cssText = 'font-weight:600;margin:18px 0 6px;font-size:15px';
-    h.textContent = title;
-    const box = document.createElement('div');
-    el.appendChild(h); el.appendChild(box);
-    renderReport(box, sub, kind);
-  });
-  const ex = document.createElement('div');
-  ex.style.marginTop = '16px';
-  ex.innerHTML = extrasBlockHTML(m.log.filter(e=>e.kind==='extra'));
-  el.appendChild(ex);
-  if(shots.length === 0) el.insertAdjacentHTML('beforeend','<p class="muted" style="margin:0">Inga skott registrerade i denna match.</p>');
+  const attackSubset = shots.filter(e=>e.mode==='attack');
+  if(attackSubset.length > 0){
+    html += statBlockHTML('Anfall', attackSubset, 'shot');
+  }
+  html += extrasBlockHTML(m.log.filter(e=>e.kind==='extra'));
+  if(shots.length === 0){
+    html += '<p class="muted" style="margin:0">Inga skott registrerade i denna match.</p>';
+  }
+  return html;
 }
 
 // ---------- Rapportvy (som videoanalysrapporten) ----------
@@ -512,12 +598,20 @@ function renderReport(el, shots, kind){
       '<div><b>'+(T.n?Math.round(100*T.mal/T.n)+' %':'–')+'</b><span>Effektivitet</span></div><div><b>'+T.radd+' / '+T.miss+'</b><span>Räddn. / missar</span></div></div>';
   }
 
+  // målbild (bara mål + räddning har placering)
+  const onGoal = filtered.filter(e=>e.target && e.outcome!=='Miss');
+  const gt = {}; TARGET_GRID.concat(['Lobb']).forEach(t=>gt[t]=tally(onGoal.filter(e=>e.target===t)));
+  const gmax = Math.max(...Object.values(gt).map(t=>t.n));
+  const cell = (t, cls)=>{ const c = shade(gt[t].n, gmax); const r = ratio(gt[t], kind);
+    return '<div class="'+cls+'" style="background:'+c.bg+';color:'+c.fg+'">'+(cls==='rep-lobb'?'Lobb ':'')+'<b>'+(gt[t].n? r.top : '–')+'</b>'+(gt[t].n? (cls==='rep-lobb'?' · ':'')+'<span>'+r.pct+'</span>':'')+'</div>'; };
+  h += '<div class="rep-h"><span>Var i målet · varifrån</span><i>tryck på en zon för att filtrera</i></div><div class="rep-goal">';
+  h += cell('Lobb','rep-lobb');
+  h += '<div class="goalframe">'+TARGET_GRID.map(t=>cell(t,'rep-cell')).join('')+'</div></div>';
   // zonkarta (filtreras på typ, inte zon)
   const zoneBase = byType(all);
   const zt = {}; AREAS.forEach(a=>zt[a]=tally(zoneBase.filter(e=>areaOf(e)===a)));
   const zmax = Math.max(...AREAS.map(a=>zt[a].n));
-  h += '<div class="rep-h"><span>Var avsluten kommer ifrån</span><i>tryck på en zon för att filtrera</i></div>';
-  h += '<svg class="court" viewBox="0 0 300 200">';
+  h += '<svg class="court court-under" viewBox="0 0 300 200">';
   AREAS.forEach(a=>{
     const c = shade(zt[a].n, zmax);
     const on = f.area===a;
@@ -533,15 +627,6 @@ function renderReport(el, shots, kind){
   const noArea = zoneBase.filter(e=>!areaOf(e)).length;
   h += '<p class="muted">Siffror: '+(kind==='save'?'räddningar/skott på mål och räddningsprocent':'mål/avslut och effektivitet')+'. Mörkare = fler avslut.'+(noArea? ' '+noArea+' avslut saknar zon.':'')+'</p>';
 
-  // målbild (bara mål + räddning har placering)
-  const onGoal = filtered.filter(e=>e.target && e.outcome!=='Miss');
-  const gt = {}; TARGET_GRID.concat(['Lobb']).forEach(t=>gt[t]=tally(onGoal.filter(e=>e.target===t)));
-  const gmax = Math.max(...Object.values(gt).map(t=>t.n));
-  const cell = (t, cls)=>{ const c = shade(gt[t].n, gmax); const r = ratio(gt[t], kind);
-    return '<div class="'+cls+'" style="background:'+c.bg+';color:'+c.fg+'">'+(cls==='rep-lobb'?'Lobb ':'')+'<b>'+(gt[t].n? r.top : '–')+'</b>'+(gt[t].n? (cls==='rep-lobb'?' · ':'')+'<span>'+r.pct+'</span>':'')+'</div>'; };
-  h += '<div class="rep-h"><span>Var i målet</span><i>sett från skytten</i></div><div class="rep-goal">';
-  h += cell('Lobb','rep-lobb');
-  h += '<div class="goalframe">'+TARGET_GRID.map(t=>cell(t,'rep-cell')).join('')+'</div></div>';
   const missN = filtered.filter(e=>e.outcome==='Miss').length;
   const noTarget = filtered.filter(e=>!e.target && e.outcome!=='Miss').length;
   h += '<p class="muted">Missar ingår inte i målbilden'+(missN? ' ('+missN+' st)':'')+'.'+(noTarget? ' '+noTarget+' avslut utan placering.':'')+'</p>';
@@ -906,35 +991,6 @@ function allMatchesForHistory(){
 }
 
 let historyFilter = 'Alla';
-let seasonReportSel = 'Anfall';
-
-function renderSeasonReport(matches){
-  const groups = {'Anfall':{kind:'shot', shots:[]}};
-  matches.forEach(m=>{
-    m.log.forEach(e=>{
-      if(e.kind!=='shot') return;
-      if(e.mode==='attack'){ groups['Anfall'].shots.push(e); return; }
-      const name = (m.keeperNames && m.keeperNames[e.keeper]) ? m.keeperNames[e.keeper] : ('MV '+e.keeper);
-      if(!groups[name]) groups[name] = {kind:'save', shots:[]};
-      groups[name].shots.push(e);
-    });
-  });
-  if(!groups[seasonReportSel]) seasonReportSel = 'Anfall';
-  const selEl = document.getElementById('season-report-sel');
-  selEl.innerHTML = '';
-  Object.keys(groups).forEach(k=>{
-    const b = document.createElement('button');
-    b.textContent = k==='Anfall' ? 'Anfall' : 'MV: '+k;
-    b.classList.toggle('active', k===seasonReportSel);
-    b.onclick = ()=>{ seasonReportSel = k; renderSeasonReport(matches); };
-    selEl.appendChild(b);
-  });
-  const g = groups[seasonReportSel];
-  const el = document.getElementById('season-report');
-  if(el._for !== seasonReportSel){ el._f = null; el._for = seasonReportSel; }
-  renderReport(el, g.shots, g.kind);
-}
-
 function updateMatchtypSuggestions(){
   const dl = document.getElementById('matchtyp-suggestions');
   const all = allMatchesForHistory();
@@ -995,8 +1051,6 @@ function renderHistory(){
       }
     });
   });
-
-  renderSeasonReport(matches);
 
   const pEl = document.getElementById('season-players');
   const playerNames = Object.keys(seasonPlayers);
@@ -1095,7 +1149,7 @@ function renderHistory(){
           detailBtn.textContent = 'Visa detaljer';
         } else {
           if(!detailEl.dataset.built){
-            renderMatchDetailInto(detailEl, m);
+            detailEl.innerHTML = renderMatchDetail(m);
             detailEl.dataset.built = '1';
           }
           detailEl.style.display = 'block';
